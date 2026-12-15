@@ -1,0 +1,73 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #111; font-family: "Segoe UI", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+canvas#view { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* Boshlash ekrani */
+#start {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 30, 28, .82); backdrop-filter: blur(4px); z-index: 20; cursor: pointer;
+}
+#start .card { max-width: 520px; padding: 32px 36px; background: #0f3532; border: 1px solid #c9a46a55; border-radius: 16px; box-shadow: 0 20px 60px #0008; }
+#start h1 { font-size: 26px; color: #e7c58d; margin-bottom: 6px; }
+#start p.sub { color: #b9d2cf; margin-bottom: 18px; font-size: 14px; }
+#start ul { list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14px; margin-bottom: 22px; }
+#start kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border-radius: 6px; background: #1d4d48; border: 1px solid #3c7770; font-family: inherit; font-size: 12px; text-align: center; }
+#start .go { display: inline-block; padding: 12px 22px; border-radius: 10px; background: #c9a46a; color: #10302d; font-weight: 700; }
+#start .note { margin-top: 14px; font-size: 12px; color: #8fb0ac; }
+
+/* HUD */
+#hud { position: fixed; top: 14px; left: 14px; z-index: 5; pointer-events: none; }
+#roomName { font-size: 22px; font-weight: 700; text-shadow: 0 2px 8px #000a; }
+#roomInfo { font-size: 13px; color: #dfe9e8; text-shadow: 0 1px 4px #000c; margin-top: 2px; }
+
+#crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff9; box-shadow: 0 0 3px #000; z-index: 4; pointer-events: none; }
+
+/* O'ng panel */
+#panel { position: fixed; top: 14px; right: 14px; z-index: 6; display: flex; flex-direction: column; gap: 6px; width: 190px; }
+#panel button {
+  padding: 8px 10px; border: 1px solid #ffffff22; border-radius: 8px; background: rgba(15, 53, 50, .85); color: #fff;
+  font-size: 13px; text-align: left; cursor: pointer;
+}
+#panel button:hover { background: rgba(30, 85, 79, .95); }
+#panel button.on { background: #c9a46a; color: #10302d; font-weight: 600; }
+#panel .sep { height: 1px; background: #ffffff22; margin: 4px 0; }
+#panel .lbl { font-size: 11px; color: #9cc; text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
+
+/* Mini xarita */
+#minimap { position: fixed; left: 14px; bottom: 14px; z-index: 5; background: rgba(8, 25, 23, .8); border: 1px solid #ffffff22; border-radius: 10px; padding: 6px; cursor: crosshair; }
+#minimap canvas { display: block; }
+#minimap .t { font-size: 11px; color: #9cc; margin: 0 0 4px 2px; }
+
+/* Ma'lumot oynasi */
+#info { position: fixed; right: 220px; top: 14px; z-index: 7; width: 330px; max-height: calc(100% - 28px); overflow: auto; background: rgba(15, 53, 50, .95); border: 1px solid #c9a46a55; border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.5; display: none; }
+#info.show { display: block; }
+#info h3 { color: #e7c58d; margin: 10px 0 4px; font-size: 14px; }
+#info h3:first-child { margin-top: 0; }
+#info table { width: 100%; border-collapse: collapse; }
+#info td { padding: 2px 0; border-bottom: 1px solid #ffffff12; }
+#info td:last-child { text-align: right; color: #e7c58d; }
+#info .muted { color: #9fb9b6; font-size: 12px; margin-top: 8px; }
+
+#help { position: fixed; bottom: 14px; right: 14px; z-index: 5; font-size: 12px; color: #d8e6e4; background: rgba(8, 25, 23, .7); padding: 6px 10px; border-radius: 8px; pointer-events: none; }
+
+/* Mobil joystik */
+#joy { position: fixed; left: 30px; bottom: 140px; width: 120px; height: 120px; border-radius: 50%; background: #ffffff18; border: 2px solid #ffffff40; z-index: 6; display: none; touch-action: none; }
+#joy .knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #ffffff70; }
+body.touch #joy { display: block; }
+body.touch #help, body.touch #crosshair { display: none; }
+
+@media (max-width: 700px) {
+  #panel { width: 150px; }
+  #panel button { font-size: 12px; padding: 6px 8px; }
+  #info { right: 10px; left: 10px; width: auto; top: auto; bottom: 120px; max-height: 50%; }
+  #roomName { font-size: 18px; }
+}
+
+/* Lift taklifi, xabar, qorayish */
+#prompt { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 8; display: none; padding: 10px 18px; border-radius: 10px; background: rgba(201,164,106,.95); color: #10302d; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 6px 20px #0006; }
+#toast { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 9; font-size: 44px; font-weight: 800; color: #fff; text-shadow: 0 4px 20px #000c; opacity: 0; transition: opacity .4s; pointer-events: none; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity .4s; z-index: 7; pointer-events: none; }
+#guide { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 6; display: none; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 22px; background: rgba(15,53,50,.9); border: 1px solid #ff9a3c88; font-size: 14px; pointer-events: none; box-shadow: 0 4px 16px #0006; }
+#guide .arrow { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 50%; background: #ff9a3c; color: #10302d; font-size: 18px; transition: transform .1s linear; }
+#guide b { color: #ffb36b; }
+@media (max-width: 700px) { #guide { top: 60px; font-size: 12px; max-width: 70%; } }

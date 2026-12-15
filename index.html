@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mening uyim — 3D virtual sayohat</title>
+<link rel="stylesheet" href="style.css">
+<script src="textures.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="start">
+  <div class="card">
+    <h1>Mening uyim</h1>
+    <p class="sub">19-bino · 154-xonadon (16-qavat) · 2 xonali · 44,5 m²<br>Sayohat hovlidan boshlanadi: podyezdga kiring, lift bilan 16-qavatga chiqing.</p>
+    <ul>
+      <li><kbd>W A S D</kbd></li><li>yurish (yoki strelkalar)</li>
+      <li><kbd>Sichqoncha</kbd></li><li>atrofga qarash</li>
+      <li><kbd>Shift</kbd></li><li>tez yurish</li>
+      <li><kbd>O</kbd></li><li>yuqoridan ko'rish (maket)</li>
+      <li><kbd>N</kbd></li><li>kun / tun</li>
+      <li><kbd>L</kbd></li><li>chiroqlarni yoqish / o'chirish</li>
+      <li><kbd>K</kbd></li><li>pol: styajka / karpet</li>
+      <li><kbd>E</kbd></li><li>liftga chiqish (lift oldida)</li>
+      <li><kbd>B</kbd></li><li>binoni tashqaridan ko'rish</li>
+      <li><kbd>Esc</kbd></li><li>sichqonchani bo'shatish</li>
+    </ul>
+    <span class="go">Sayohatni boshlash ▶</span>
+    <p class="note">Telefonda: chap tomondagi joystik bilan yuring, ekranning o'ng qismini surib qarang.</p>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="roomName">Dahliz</div>
+  <div id="roomInfo"></div>
+</div>
+<div id="crosshair"></div>
+
+<div id="panel">
+  <div class="lbl">Xonalar</div>
+  <div id="roomButtons"></div>
+  <div class="sep"></div>
+  <div class="lbl">Ko'rinish</div>
+  <button id="btnOverview">🏠 Yuqoridan ko'rish (O)</button>
+  <button id="btnOutside">🏢 Binoni tashqaridan (B)</button>
+  <button id="btnNight">🌙 Tun (N)</button>
+  <button id="btnLights" class="on">💡 Chiroqlar (L)</button>
+  <button id="btnFloor">🟫 Pol: karpet qilish (K)</button>
+  <button id="btnInfo">ℹ️ Pardozlash ma'lumoti</button>
+</div>
+
+<div id="info">
+  <h3>Xonalar (rejadan)</h3>
+  <table>
+    <tr><td>Oshxona + mehmonxona</td><td>26,2 m²</td></tr>
+    <tr><td>Yotoqxona</td><td>15,7 m²</td></tr>
+    <tr><td>Hojatxona / hammom</td><td>2,6 m²</td></tr>
+    <tr><td>Balkon</td><td>4,7 m²</td></tr>
+    <tr><td><b>Umumiy</b></td><td><b>44,5 m²</b></td></tr>
+  </table>
+  <p class="muted">154-xonadon. Xonalar joylashuvi reklama rejasi bo'yicha. Chap devordagi to'q sariq belgilar — ventilyatsiya shaxtalari (deraza emas). Balkon ochiq, metall panjarali.</p>
+  <h3>Pardozlash (video obzor asosida)</h3>
+  <table>
+    <tr><td>Xona devorlari</td><td>Oq yaltiroq oboy</td></tr>
+    <tr><td>Dahliz devorlari</td><td>Kulrang-bej oboy</td></tr>
+    <tr><td>Shift</td><td>Oq vodoemulsiya</td></tr>
+    <tr><td>Pol</td><td>Styajka (keyin karpet)</td></tr>
+    <tr><td>Ichki eshiklar</td><td>Oq, qora dastak</td></tr>
+    <tr><td>Kirish eshigi</td><td>Metall, to'q kulrang</td></tr>
+    <tr><td>Sanuzel</td><td>Marmar kafel 2 m gacha</td></tr>
+    <tr><td>Sanuzel jihozlari</td><td>Vanna, unitaz, tyulpan rakovina, radiator</td></tr>
+    <tr><td>Oshxona</td><td>Gaz plita, kichik rakovina</td></tr>
+    <tr><td>Isitish</td><td>Alyumin radiatorlar</td></tr>
+  </table>
+  <h3>Taxminiy o'lchamlar (modelda)</h3>
+  <table>
+    <tr><td>Kvartira eni (ichki)</td><td>3,40 m</td></tr>
+    <tr><td>Yotoqxona</td><td>4,15 × 2,1 m</td></tr>
+    <tr><td>Mehmonxona uzunligi</td><td>4,29 m</td></tr>
+    <tr><td>Oshxona uzunligi</td><td>4,36 m</td></tr>
+    <tr><td>Hammom</td><td>2,20 × 1,20 m</td></tr>
+    <tr><td>Balkon chuqurligi</td><td>1,38 m</td></tr>
+    <tr><td>Shift balandligi</td><td>2,70 m</td></tr>
+  </table>
+  <p class="muted">Model rejadagi o'lchamlar asosida qurilgan. Shift balandligi, deraza va eshiklarning aniq o'rni taxminiy — haqiqiy o'lchovlar bilan farq qilishi mumkin.</p>
+</div>
+
+<div id="minimap"><div class="t">Reja — bosib o'sha joyga o'ting</div><canvas id="map" width="330" height="90"></canvas></div>
+<div id="help">WASD — yurish · Sichqoncha — qarash · O — yuqoridan · Esc — chiqish</div>
+<div id="guide"><span class="arrow">⬆</span><span><b>Uyga yo'l:</b> <span class="txt"></span></span></div>
+<div id="prompt"></div>
+<div id="toast"></div>
+<div id="fade"></div>
+<div id="joy"><div class="knob"></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ============================================================
+//  O'LCHAMLAR (metr). x — uzunlik bo'yicha (chap devordan balkonga),
+//  z — eni bo'yicha (0 = kirish eshigi tomoni, 3.4 = qarama-qarshi devor)
+// ============================================================
+const H = 2.7;          // shift balandligi
+const W = 3.4;          // ichki eni
+const EXT = 0.2;        // tashqi devor qalinligi
+const X_BED = 4.15;     // yotoqxona / mehmonxona devori boshlanishi
+const X_LIV = 4.30;     // mehmonxona boshlanishi
+const X_KIT0 = 8.59, X_KIT1 = 8.74;  // mehmonxona / oshxona orasidagi ustunchalar
+const X_BW0 = 13.1, X_BW1 = 13.4;    // balkon devori
+const X_BAL = 14.8;     // balkon tashqi oynasi
+const BATH_X = 2.2, BATH_Z = 1.2;    // hammom o'lchami
+const DOOR_H = 2.1;
+const EYE = 1.6;
+
+// ------------------------------------------------------------
+const canvas = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const LOW_END = matchMedia('(pointer: coarse)').matches;   // telefon / planshet
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOW_END ? 1.25 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.82;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
+
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 2000);
+camera.rotation.order = 'YXZ';
+
+// ============================================================
+//  PROTSEDURAL TEKSTURALAR (rasm fayllarisiz)
+// ============================================================
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+function canvasTex(size, meters, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); draw(g, size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / meters, 1 / meters);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function noise(g, s, n, colors, rMin, rMax, seed = 7) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = colors[(r() * colors.length) | 0];
+    const d = rMin + r() * (rMax - rMin);
+    g.fillRect(r() * s, r() * s, d, d);
+  }
+}
+
+// ---- Videodan olingan haqiqiy teksturalar (textures.js) ----
+function imgTex(key, mw, mh) {
+  const t = new THREE.TextureLoader().load(window.TEX[key]);
+  t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+  t.repeat.set(1 / mw, 1 / mh);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const wallRoomTex = imgTex('wall_room', 2.04, 2.53);   // xonalardagi oq oboy
+const wallHallTex = imgTex('wall_hall', 0.5, 2.6);     // dahlizdagi kulrang-bej oboy
+
+// Hammom kafeli: videodagi marmar plitka (≈ 63 x 33 sm, 6 qator = 2 m)
+const TILE_W = 0.63, TILE_H = 2.0 / 6;
+const tileCanvas = document.createElement('canvas');
+tileCanvas.width = 1024; tileCanvas.height = Math.round(1024 * TILE_H / TILE_W);
+const realTileTex = new THREE.CanvasTexture(tileCanvas);
+realTileTex.wrapS = realTileTex.wrapT = THREE.RepeatWrapping;
+realTileTex.repeat.set(1 / (2 * TILE_W), 1 / (2 * TILE_H));
+realTileTex.colorSpace = THREE.SRGBColorSpace;
+realTileTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+{
+  const img = new Image();
+  img.onload = () => {
+    const g = tileCanvas.getContext('2d'), cw = tileCanvas.width / 2, chh = tileCanvas.height / 2;
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+      g.save(); g.translate(c * cw + (c ? cw : 0), r * chh + (r ? chh : 0));
+      g.scale(c ? -1 : 1, r ? -1 : 1);            // har xil yo'nalish — naqsh takrorlanmasin
+      g.drawImage(img, 0, 0, cw, chh); g.restore();
+    }
+    g.fillStyle = '#cfccc7';                       // shov (zatirka)
+    for (let i = 0; i <= 2; i++) { g.fillRect(i * cw - 2, 0, 4, tileCanvas.height); g.fillRect(0, i * chh - 2, tileCanvas.width, 4); }
+    realTileTex.needsUpdate = true;
+  };
+  img.src = window.TEX.tile_marble;
+}
+
+// Tsement styajka (videodagi pol) — to'q kulrang, dog'lari bilan
+const screedTex = canvasTex(1024, 2.0, (g, s) => {
+  g.fillStyle = '#4a4743'; g.fillRect(0, 0, s, s);
+  const r = rng(31);
+  for (let i = 0; i < 260; i++) {
+    const x = r() * s, y = r() * s, rad = 20 + r() * 120;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    const light = r() > 0.5;
+    gr.addColorStop(0, light ? 'rgba(120,115,108,0.16)' : 'rgba(40,37,34,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  noise(g, s, 40000, ['#43403c', '#55514c', '#4e4a46', '#3d3a37'], 1, 2.5, 17);
+  g.strokeStyle = 'rgba(150,145,138,0.25)'; g.lineWidth = 1;
+  for (let i = 0; i < 40; i++) { g.beginPath(); const x = r() * s, y = r() * s; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 80, y + (r() - 0.5) * 80); g.stroke(); }
+});
+// Hammom poli — och kulrang styajka (videodagidek)
+const bathScreedTex = canvasTex(512, 1.2, (g, s) => {
+  g.fillStyle = '#9c978f'; g.fillRect(0, 0, s, s);
+  noise(g, s, 16000, ['#958f87', '#a6a199', '#8e8880', '#aca79f'], 1, 3, 23);
+});
+
+// Vodoemulsiya — mat oq (shift, hammom yuqorisi, balkon)
+const paintTex = canvasTex(256, 1.0, (g, s) => {
+  g.fillStyle = '#f2f0ec'; g.fillRect(0, 0, s, s);
+  noise(g, s, 4000, ['#ecebe6', '#f6f4f1', '#efede8'], 1, 3, 3);
+});
+// Karpet — kulrang-bej, mayda tolali
+const carpetTex = canvasTex(512, 0.6, (g, s) => {
+  g.fillStyle = '#8b8478'; g.fillRect(0, 0, s, s);
+  noise(g, s, 60000, ['#7e776b', '#968f83', '#857e72', '#a0998c', '#726b60'], 1, 2.2, 11);
+});
+// Devor kafeli 30x60 (gorizontal), oq marmar
+const wallTileTex = canvasTex(512, 0.6, (g, s) => {
+  g.fillStyle = '#e9e7e2'; g.fillRect(0, 0, s, s);
+  const r = rng(21);
+  g.strokeStyle = 'rgba(150,150,158,0.22)'; g.lineWidth = 0.8;
+  for (let i = 0; i < 14; i++) {      // marmar tomirlari
+    g.beginPath(); let x = r() * s, y = r() * s; g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { x += (r() - 0.3) * 90; y += (r() - 0.5) * 60; g.lineTo(x, y); }
+    g.stroke();
+  }
+  g.fillStyle = '#a9a59e';            // shov
+  g.fillRect(0, 0, s, 4); g.fillRect(0, s / 2, s, 4); g.fillRect(0, 0, 4, s / 2); g.fillRect(s / 2, s / 2, 4, s / 2);
+});
+// Pol kafeli 30x30, to'qroq
+const floorTileTex = canvasTex(512, 0.6, (g, s) => {
+  g.fillStyle = '#9b958c'; g.fillRect(0, 0, s, s);
+  noise(g, s, 9000, ['#948e85', '#a39d94', '#8f897f'], 1, 4, 5);
+  g.fillStyle = '#6f6a63';
+  g.fillRect(0, 0, s, 4); g.fillRect(0, s / 2, s, 4); g.fillRect(0, 0, 4, s); g.fillRect(s / 2, 0, 4, s);
+});
+// Balkon poli — beton
+const concreteTex = canvasTex(256, 1.0, (g, s) => {
+  g.fillStyle = '#a8a59f'; g.fillRect(0, 0, s, s);
+  noise(g, s, 7000, ['#9d9a94', '#b1aea8', '#97948e'], 1, 4, 9);
+});
+
+// ============================================================
+//  MATERIALLAR
+// ============================================================
+const M = {
+  paint:   new THREE.MeshStandardMaterial({ map: paintTex, roughness: 0.95 }),
+  wallRoom:new THREE.MeshStandardMaterial({ map: wallRoomTex, roughness: 0.72 }),
+  wallHall:new THREE.MeshStandardMaterial({ map: wallHallTex, roughness: 0.72 }),
+  ceiling: new THREE.MeshStandardMaterial({ map: paintTex, roughness: 0.95 }),
+  carpet:  new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 1.0 }),
+  screed:  new THREE.MeshStandardMaterial({ map: screedTex, roughness: 0.95 }),
+  bathScreed: new THREE.MeshStandardMaterial({ map: bathScreedTex, roughness: 0.9 }),
+  wallTile:new THREE.MeshStandardMaterial({ map: realTileTex, roughness: 0.12 }),
+  doorWhite: new THREE.MeshStandardMaterial({ color: 0xe9ebec, roughness: 0.42 }),
+  matteBlack: new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.55, metalness: 0.3 }),
+  radiator: new THREE.MeshStandardMaterial({ color: 0xf3f3f1, roughness: 0.35, metalness: 0.15 }),
+  floorTile:new THREE.MeshStandardMaterial({ map: floorTileTex, roughness: 0.35 }),
+  concrete:new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.95 }),
+  facade:  new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.9 }),
+  pvc:     new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.4 }),
+  glass:   new THREE.MeshStandardMaterial({ color: 0xbfdcea, transparent: true, opacity: 0.16, roughness: 0.02, metalness: 0.1, depthWrite: false }),
+  ceramic: new THREE.MeshStandardMaterial({ color: 0xfbfbfb, roughness: 0.12 }),
+  chrome:  new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.12, metalness: 1.0 }),
+  steel:   new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.3, metalness: 0.9 }),
+  black:   new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.35 }),
+  darkGlass:new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.08, metalness: 0.3 }),
+  enamel:  new THREE.MeshStandardMaterial({ color: 0xf6f6f6, roughness: 0.25 }),
+  gasPipe: new THREE.MeshStandardMaterial({ color: 0xf2c418, roughness: 0.4 }),
+  door:    new THREE.MeshStandardMaterial({ color: 0x2c2d2f, roughness: 0.55, metalness: 0.5 }),
+  plastic: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
+  meter:   new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: 0.5 }),
+  cord:    new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 }),
+  bulb:    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3e0, emissiveIntensity: 2.5 }),
+};
+
+// ============================================================
+//  YORDAMCHI FUNKSIYALAR
+// ============================================================
+const colliders = [];      // {x1,z1,x2,z2}
+const ceilingObjs = [];    // yuqoridan ko'rishda yashiriladi
+const groundColliders = []; // 1-qavat / hovli to'siqlari
+let COL = colliders;        // box({collide}) qaysi ro'yxatga yozadi
+
+// Bokslarga "dunyo" UV — teksturalar o'lchamga mos takrorlanadi
+function worldUV(g) {
+  const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ax >= ay && ax >= az) uv.setXY(i, p.getZ(i), p.getY(i));
+    else if (ay >= az) uv.setXY(i, p.getX(i), p.getZ(i));
+    else uv.setXY(i, p.getX(i), p.getY(i));
+  }
+  uv.needsUpdate = true;
+}
+
+function box(x1, y1, z1, x2, y2, z2, mat, o = {}) {
+  const g = new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1);
+  g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  worldUV(g);
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = o.cast ?? true;
+  m.receiveShadow = true;
+  (o.parent || scene).add(m);
+  if (o.collide) (o.cols || COL).push({ x1, z1, x2, z2 });
+  if (o.ceiling) ceilingObjs.push(m);
+  return m;
+}
+
+function cyl(rTop, rBot, h, x, y, z, mat, o = {}) {
+  const g = new THREE.CylinderGeometry(rTop, rBot, h, o.seg || 24);
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(x, y, z);
+  if (o.rotX) m.rotation.x = o.rotX;
+  if (o.rotZ) m.rotation.z = o.rotZ;
+  if (o.scale) m.scale.set(...o.scale);
+  m.castShadow = o.cast ?? true; m.receiveShadow = true;
+  scene.add(m);
+  return m;
+}
+
+// Teshiklari bor devor. axis 'x' — devor x bo'yicha cho'zilgan, qalinligi z (t0..t1).
+// openings: [{a0, a1, y0, y1}] — a — devor bo'ylab koordinata
+function wall(axis, a0, a1, t0, t1, openings = [], mat = M.wallRoom) {
+  const mk = (A0, A1, Y0, Y1) => {
+    if (A1 - A0 < 1e-3 || Y1 - Y0 < 1e-3) return;
+    const collide = Y0 < 1.0;
+    if (axis === 'x') box(A0, Y0, t0, A1, Y1, t1, mat, { collide });
+    else box(t0, Y0, A0, t1, Y1, A1, mat, { collide });
+  };
+  let cur = a0;
+  for (const o of [...openings].sort((a, b) => a.a0 - b.a0)) {
+    mk(cur, o.a0, 0, H);
+    mk(o.a0, o.a1, 0, o.y0);
+    mk(o.a0, o.a1, o.y1, H);
+    cur = o.a1;
+  }
+  mk(cur, a1, 0, H);
+}
+
+// Devor yuzasiga yupqa qoplama (boshqa oboy yoki bo'yoq).
+// axis 'x' — yuza z = pos tekisligida, a — x bo'yicha; axis 'z' — yuza x = pos da, a — z bo'yicha. dir — xona tomoni.
+function skin(axis, pos, dir, a0, a1, y0, y1, mat) {
+  const t = 0.004, p0 = Math.min(pos, pos + dir * t), p1 = Math.max(pos, pos + dir * t);
+  if (axis === 'x') box(a0, y0, p0, a1, y1, p1, mat, { cast: false });
+  else box(p0, y0, a0, p1, y1, a1, mat, { cast: false });
+}
+
+function textTex(lines, w, h, bg, fg, size, weight = '600') {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${weight} ${size}px Segoe UI, Arial, sans-serif`;
+  lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.15));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+function plate(tex, x, y, z, w, h, rotY, o = {}) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, transparent: !!o.transparent }));
+  m.position.set(x, y, z); m.rotation.y = rotY; (o.parent || scene).add(m);
+  if (o.ceiling) ceilingObjs.push(m);
+  return m;
+}
+
+// Plastik rom + oyna. Teshik ichiga o'rnatiladi.
+function windowUnit(axis, a0, a1, t0, t1, y0, y1, splits = 1) {
+  const fw = 0.06, mid = (t0 + t1) / 2, d = 0.035;
+  const B = (A0, Y0, A1, Y1, mat, o) =>
+    axis === 'x' ? box(A0, Y0, mid - d, A1, Y1, mid + d, mat, o) : box(mid - d, Y0, A0, mid + d, Y1, A1, mat, o);
+  B(a0, y0, a1, y0 + fw, M.pvc); B(a0, y1 - fw, a1, y1, M.pvc);
+  B(a0, y0, a0 + fw, y1, M.pvc); B(a1 - fw, y0, a1, y1, M.pvc);
+  for (let i = 1; i < splits; i++) {
+    const a = a0 + (a1 - a0) * i / splits;
+    B(a - fw / 2, y0, a + fw / 2, y1, M.pvc);
+  }
+  const gl = axis === 'x'
+    ? box(a0 + fw, y0 + fw, mid - 0.004, a1 - fw, y1 - fw, mid + 0.004, M.glass, { cast: false })
+    : box(mid - 0.004, y0 + fw, a0 + fw, mid + 0.004, y1 - fw, a1 - fw, M.glass, { cast: false });
+  gl.receiveShadow = false;
+  // Deraza tokchasi (podokonnik) — ichki tomonda
+  if (y0 > 0.3) {
+    if (axis === 'x') colliders.push({ x1: a0, z1: t0, x2: a1, z2: t1 });
+    else colliders.push({ x1: t0, z1: a0, x2: t1, z2: a1 });
+  } else {
+    if (axis === 'x') colliders.push({ x1: a0, z1: mid - d, x2: a1, z2: mid + d });
+    else colliders.push({ x1: mid - d, z1: a0, x2: mid + d, z2: a1 });
+  }
+}
+
+// ============================================================
+//  POL VA SHIFT
+// ============================================================
+const floorMain = box(0, -0.05, 0, X_BW0, 0, W, M.screed, { cast: false });
+floorMain.userData.noMerge = true;   // materiali almashtiriladi (karpet)     // pol (styajka / karpet)
+box(0, 0, 0, BATH_X, 0.012, BATH_Z, M.bathScreed, { cast: false });              // hammom poli
+box(X_BW0, -0.05, 0, X_BAL, 0, W, M.concrete, { cast: false });                  // balkon poli
+box(-EXT, -0.35, -EXT, X_BAL + 0.1, -0.05, W + EXT, M.concrete, { cast: false }); // plita
+box(-EXT, H, -EXT, X_BAL + 0.1, H + 0.25, W + EXT, M.ceiling, { ceiling: true }); // shift
+
+// ============================================================
+//  TASHQI DEVORLAR
+// ============================================================
+const ENTR0 = 2.6, ENTR1 = 3.5;  // kirish eshigi
+// Kirish eshigi tomondagi uzun devor (z = 0)
+wall('x', -EXT, X_BAL + 0.1, -EXT, 0, [{ a0: ENTR0, a1: ENTR1, y0: 0, y1: DOOR_H }]);
+// Qarama-qarshi uzun devor (z = W)
+wall('x', -EXT, X_BAL + 0.1, W, W + EXT);
+// Chap devor (x = 0) — binoning markaziy qismi (zinapoya/lift) tomoni, DERAZA YO'Q.
+// Rejadagi to'q sariq belgilar — devor ichidagi ventilyatsiya shaxtalari:
+//   hammom shaxtasi z = 0..1.2, yotoqxona shaxtasi z = 2.2..3.4 (har biri 1200 mm).
+const SHAFT_T = 0.3;
+wall('z', 0, W, -EXT - SHAFT_T, 0);
+const shaftMat = new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.9 });
+box(-EXT - SHAFT_T + 0.02, -0.3, 0.05, -0.04, H + 0.2, 1.15, shaftMat, { cast: false, ceiling: true });
+box(-EXT - SHAFT_T + 0.02, -0.3, 2.25, -0.04, H + 0.2, 3.35, shaftMat, { cast: false, ceiling: true });
+// Ventilyatsiya panjaralari (shift ostida)
+function ventGrille(z) {
+  box(0, H - 0.32, z - 0.11, 0.012, H - 0.1, z + 0.11, M.plastic, { cast: false });
+  for (let i = 0; i < 6; i++) box(0.012, H - 0.3 + i * 0.033, z - 0.09, 0.02, H - 0.288 + i * 0.033, z + 0.09, M.plastic, { cast: false });
+}
+ventGrille(0.6);     // hammom
+ventGrille(2.8);     // yotoqxona
+
+// Balkon devori (x = 13.1..13.4): deraza + eshik
+const BWIN = { a0: 1.2, a1: 2.0, y0: 0.85, y1: 2.3 };
+const BDOOR = { a0: 2.0, a1: 2.75, y0: 0, y1: 2.3 };
+wall('z', 0, W, X_BW0, X_BW1, [{ a0: 1.2, a1: 2.75, y0: 0, y1: 2.3 }]);
+box(X_BW0, 0, BWIN.a0, X_BW1, BWIN.y0, BWIN.a1, M.wallRoom, { collide: true });   // deraza osti
+windowUnit('z', BWIN.a0, BWIN.a1, X_BW0, X_BW1, BWIN.y0, BWIN.y1);
+box(X_BW0 - 0.15, BWIN.y0 - 0.03, BWIN.a0 - 0.04, X_BW0 + 0.05, BWIN.y0, BWIN.a1 + 0.04, M.pvc);
+// Balkon eshigi rami + ochiq eshik tabaqasi
+{
+  const mid = (X_BW0 + X_BW1) / 2, fw = 0.06;
+  box(mid - 0.035, BDOOR.y1 - fw, BDOOR.a0, mid + 0.035, BDOOR.y1, BDOOR.a1, M.pvc);
+  box(mid - 0.035, 0, BDOOR.a1 - fw, mid + 0.035, BDOOR.y1, BDOOR.a1, M.pvc);
+  // tabaqa ichkariga 90° ochilgan (oshxona tomonga)
+  const leafZ = BDOOR.a1 - 0.03, x0 = X_BW0 - 0.06, x1 = X_BW0 - 0.06 - (BDOOR.a1 - BDOOR.a0 - 0.08);
+  // ramka
+  box(x1, 0.02, leafZ - 0.07, x1 + fw, BDOOR.y1 - 0.08, leafZ, M.pvc);
+  box(x0 - fw, 0.02, leafZ - 0.07, x0, BDOOR.y1 - 0.08, leafZ, M.pvc);
+  box(x1, 0.02, leafZ - 0.07, x0, 0.12, leafZ, M.pvc);
+  box(x1, BDOOR.y1 - 0.14, leafZ - 0.07, x0, BDOOR.y1 - 0.08, leafZ, M.pvc);
+  box(x1 + fw, 0.12, leafZ - 0.04, x0 - fw, BDOOR.y1 - 0.14, leafZ - 0.032, M.glass, { cast: false });
+  colliders.push({ x1, z1: leafZ - 0.07, x2: x0, z2: leafZ });
+}
+
+// Balkon: ochiq, oldida metall panjara (reshotka). Oynalanmagan.
+{
+  const rail = new THREE.MeshStandardMaterial({ color: 0x2f3134, roughness: 0.5, metalness: 0.6 });
+  box(X_BAL, -0.35, -EXT, X_BAL + 0.14, 0.08, W + EXT, M.facade, { cast: false });      // plita cheti (bortik)
+  const rx0 = X_BAL + 0.04, rx1 = X_BAL + 0.08;
+  box(rx0 - 0.01, 1.03, 0, rx1 + 0.01, 1.08, W, rail);                                     // tutqich
+  box(rx0, 0.12, 0, rx1, 0.15, W, rail);                                                   // pastki ko'ndalang
+  box(rx0, 0.9, 0, rx1, 0.92, W, rail);                                                    // yuqori ko'ndalang
+  for (const z of [0.02, W / 2 - 0.02, W - 0.06]) box(rx0, 0.08, z, rx1, 1.03, z + 0.04, rail); // ustunlar
+  for (let z = 0.14; z < W - 0.06; z += 0.12) box(rx0 + 0.012, 0.15, z, rx1 - 0.012, 0.9, z + 0.016, rail); // balyasinalar
+  colliders.push({ x1: X_BAL, z1: -EXT, x2: X_BAL + 0.14, z2: W + EXT });
+}
+
+// ============================================================
+//  ICHKI DEVORLAR
+// ============================================================
+const BDOOR_Z0 = 0.42, BDOOR_Z1 = 1.12;   // hammom eshigi
+const BEDDOOR_X0 = 3.25, BEDDOOR_X1 = 4.05; // yotoqxona eshigi (dahlizdan)
+// Hammom o'ng devori (dahliz tomonda)
+wall('z', 0, BATH_Z + 0.1, BATH_X, BATH_X + 0.1, [{ a0: BDOOR_Z0, a1: BDOOR_Z1, y0: 0, y1: 2.05 }]);
+// Hammom / yotoqxona devori
+wall('x', 0, BATH_X + 0.1, BATH_Z, BATH_Z + 0.1);
+// Dahliz / yotoqxona devori — yotoqxona eshigi bilan
+wall('x', BATH_X + 0.1, X_BED, BATH_Z, BATH_Z + 0.1, [{ a0: BEDDOOR_X0, a1: BEDDOOR_X1, y0: 0, y1: 2.05 }]);
+// Yotoqxona / mehmonxona devori — ichki oyna bilan (rejadagi ko'k chiziq)
+const IWIN = { a0: 2.3, a1: 3.2, y0: 1.0, y1: 2.2 };
+wall('z', BATH_Z, W, X_BED, X_LIV, [IWIN]);
+windowUnit('z', IWIN.a0, IWIN.a1, X_BED, X_LIV, IWIN.y0, IWIN.y1);
+// Mehmonxona / oshxona — ustunchalar (ochiq bo'shliq)
+box(X_KIT0, 0, 0, X_KIT1, H, 0.525, M.wallRoom, { collide: true });
+box(X_KIT0, 0, W - 0.525, X_KIT1, H, W, M.wallRoom, { collide: true });
+box(X_KIT0, H - 0.25, 0, X_KIT1, H, W, M.wallRoom); // ustki to'sin (rigel)
+// Oshxona burchagidagi shaxta (rejadagi to'q sariq belgi)
+const RISER = { x1: 12.5, z1: 2.8, x2: X_BW0, z2: W };
+box(RISER.x1, 0, RISER.z1, RISER.x2, H, RISER.z2, M.wallRoom, { collide: true });
+
+// ============================================================
+//  HAMMOM: kafel (2 m gacha), vanna, unitaz, rakovina
+// ============================================================
+{
+  const T = 0.01, TH = 2.0, tm = M.wallTile;
+  // z = 0 devori
+  box(0, 0, 0, BATH_X, TH, T, tm, { cast: false });
+  // z = 1.2 devori
+  box(0, 0, BATH_Z - T, BATH_X, TH, BATH_Z, tm, { cast: false });
+  // x = 0 devori (deraza bilan)
+  box(0, 0, 0, T, TH, BATH_Z, tm, { cast: false });
+  // x = 2.2 devori (eshik bilan)
+  box(BATH_X - T, 0, 0, BATH_X, TH, BDOOR_Z0, tm, { cast: false });
+  box(BATH_X - T, 0, BDOOR_Z1, BATH_X, TH, BATH_Z, tm, { cast: false });
+
+  // VANNA 1.5 x 0.7, yotoqxona devoriga taqalgan
+  const vx0 = 0.01, vx1 = 1.51, vz0 = BATH_Z - 0.71, vz1 = BATH_Z - 0.01, vh = 0.56, wt = 0.07;
+  box(vx0, 0, vz0, vx1, vh, vz0 + wt, M.ceramic);        // old devori
+  box(vx0, 0, vz1 - wt, vx1, vh, vz1, M.ceramic);        // orqa
+  box(vx0, 0, vz0, vx0 + wt, vh, vz1, M.ceramic);        // bosh
+  box(vx1 - wt, 0, vz0, vx1, vh, vz1, M.ceramic);        // oyoq
+  box(vx0 + wt, 0, vz0 + wt, vx1 - wt, 0.14, vz1 - wt, M.ceramic); // tubi
+  colliders.push({ x1: vx0, z1: vz0, x2: vx1, z2: vz1 });
+  // vanna smesitel va dush
+  box(0.75, 0.72, vz1 - 0.06, 0.95, 0.77, vz1 - 0.01, M.chrome);
+  cyl(0.012, 0.012, 0.14, 0.85, 0.72, vz1 - 0.1, M.chrome, { rotX: Math.PI / 2 });
+  cyl(0.01, 0.01, 1.2, 1.4, 1.35, vz1 - 0.03, M.chrome);   // dush shtangasi
+  cyl(0.05, 0.035, 0.03, 1.4, 1.9, vz1 - 0.08, M.chrome, { rotX: 0.4 });
+
+  // UNITAZ — kirish tomondagi devorga
+  const ux = 1.85;
+  box(ux - 0.18, 0.4, 0.012, ux + 0.18, 0.8, 0.18, M.ceramic);           // bachok
+  box(ux - 0.03, 0.8, 0.07, ux + 0.03, 0.815, 0.12, M.chrome);            // tugma
+  cyl(0.13, 0.11, 0.38, ux, 0.19, 0.4, M.ceramic, { scale: [1, 1, 1.3] }); // poyasi
+  cyl(0.19, 0.17, 0.05, ux, 0.405, 0.43, M.ceramic, { scale: [1, 1, 1.25] });// o'tirgich
+  cyl(0.19, 0.19, 0.025, ux, 0.44, 0.43, M.ceramic, { scale: [1, 1, 1.25] });// qopqoq
+  colliders.push({ x1: ux - 0.2, z1: 0, x2: ux + 0.2, z2: 0.68 });
+
+  // RAKOVINA — "tyulpan" (oyoqli), videodagidek
+  const rx = 0.75;
+  cyl(0.055, 0.085, 0.7, rx, 0.35, 0.13, M.ceramic, { scale: [1, 1, 0.8] });         // oyog'i
+  cyl(0.26, 0.22, 0.16, rx, 0.775, 0.22, M.ceramic, { scale: [1, 1, 0.82], seg: 40 }); // chanoq
+  cyl(0.215, 0.215, 0.006, rx, 0.856, 0.235, new THREE.MeshStandardMaterial({ color: 0xdfe2e4, roughness: 0.12 }), { scale: [1, 1, 0.74], seg: 40 });
+  cyl(0.012, 0.012, 0.004, rx, 0.86, 0.25, M.chrome);                                // sliv
+  cyl(0.014, 0.016, 0.12, rx, 0.91, 0.06, M.chrome);                                 // smesitel
+  cyl(0.009, 0.009, 0.09, rx, 0.96, 0.1, M.chrome, { rotX: Math.PI / 2 });
+  box(rx - 0.01, 0.97, 0.03, rx + 0.01, 0.98, 0.09, M.chrome);                       // richag
+  colliders.push({ x1: rx - 0.26, z1: 0, x2: rx + 0.26, z2: 0.44 });
+
+  // Pol trapi
+  box(1.25, 0.012, 0.25, 1.35, 0.014, 0.35, M.steel, { cast: false });
+
+  // Kafel ustida — oq vodoemulsiya (shiftgacha)
+  skin('x', 0, 1, 0, BATH_X, TH, H, M.paint);
+  skin('x', BATH_Z, -1, 0, BATH_X, TH, H, M.paint);
+  skin('z', 0, 1, 0, BATH_Z, TH, H, M.paint);
+  skin('z', BATH_X, -1, 0, BDOOR_Z0, TH, H, M.paint);
+  skin('z', BATH_X, -1, BDOOR_Z1, BATH_Z, TH, H, M.paint);
+  skin('z', BATH_X, -1, BDOOR_Z0, BDOOR_Z1, 2.05, H, M.paint);
+}
+
+// ============================================================
+//  DAHLIZ — kulrang-bej oboy (videodagidek)
+// ============================================================
+{
+  const hx0 = BATH_X + 0.1, m = M.wallHall;
+  skin('x', 0, 1, hx0, ENTR0, 0, H, m);
+  skin('x', 0, 1, ENTR1, X_BED, 0, H, m);
+  skin('x', 0, 1, ENTR0, ENTR1, DOOR_H, H, m);
+  skin('z', hx0, 1, 0, BDOOR_Z0, 0, H, m);
+  skin('z', hx0, 1, BDOOR_Z1, BATH_Z, 0, H, m);
+  skin('z', hx0, 1, BDOOR_Z0, BDOOR_Z1, 2.05, H, m);
+  skin('x', BATH_Z, -1, hx0, BEDDOOR_X0, 0, H, m);
+  skin('x', BATH_Z, -1, BEDDOOR_X1, X_BED, 0, H, m);
+  skin('x', BATH_Z, -1, BEDDOOR_X0, BEDDOOR_X1, 2.05, H, m);
+}
+
+// Balkon devorlari — oq bo'yoq
+skin('x', 0, 1, X_BW1, X_BAL, 0, H, M.paint);
+skin('x', W, -1, X_BW1, X_BAL, 0, H, M.paint);
+skin('z', X_BW1, 1, 0, 1.2, 0, H, M.paint);
+skin('z', X_BW1, 1, 2.75, W, 0, H, M.paint);
+skin('z', X_BW1, 1, 1.2, 2.75, 2.3, H, M.paint);
+skin('z', X_BW1, 1, 1.2, 2.0, 0, 0.85, M.paint);
+
+// ============================================================
+//  ICHKI ESHIKLAR — oq, 2 filyonkali, qora dastak (videodagidek).
+//  Yaqinlashganda o'zi ochiladi.
+// ============================================================
+const doors = [];
+function interiorDoor({ axis, a0, a1, t0, t1, hinge, openDir, h = 2.05, metal = false, number = null }) {
+  const mat = metal ? M.door : M.doorWhite, lin = 0.012, cas = 0.07, casT = 0.016;
+  // dobor (teshik ichki qoplamasi) va nalichnik (ikkala tomonda)
+  const B = (A0, Y0, T0, A1, Y1, T1, o) => axis === 'x' ? box(A0, Y0, T0, A1, Y1, T1, mat, o) : box(T0, Y0, A0, T1, Y1, A1, mat, o);
+  B(a0, 0, t0, a0 + lin, h, t1); B(a1 - lin, 0, t0, a1, h, t1); B(a0, h - lin, t0, a1, h, t1);
+  for (const [f, d] of [[t0, -1], [t1, 1]]) {
+    const p0 = Math.min(f, f + d * casT), p1 = Math.max(f, f + d * casT);
+    B(a0 - cas, 0, p0, a0, h + cas, p1, { cast: false });
+    B(a1, 0, p0, a1 + cas, h + cas, p1, { cast: false });
+    B(a0 - cas, h, p0, a1 + cas, h + cas, p1, { cast: false });
+  }
+  // Eshik tabaqasi (lokal: x — kenglik, z — qalinlik, sharnir x = 0 da)
+  const lw = (a1 - a0) - 2 * lin - 0.006, lh = h - lin - 0.01, lt = metal ? 0.07 : 0.04;
+  const g = new THREE.Group(), leaf = new THREE.Group(); g.add(leaf);
+  const L = (x1, y1, z1, x2, y2, z2, m = mat) => box(x1, y1, z1, x2, y2, z2, m, { parent: leaf });
+  L(0, 0.008, -lt / 2, lw, lh, lt / 2);
+  const pw = 0.028, px0 = 0.11, px1 = lw - 0.11;
+  for (const s of [-1, 1]) {
+    const z0 = s > 0 ? lt / 2 : -lt / 2 - 0.008, z1 = s > 0 ? lt / 2 + 0.008 : -lt / 2;
+    if (!metal) for (const [py0, py1] of [[1.0, lh - 0.14], [0.17, 0.84]]) {     // filyonka hoshiyalari
+      L(px0, py0, z0, px1, py0 + pw, z1); L(px0, py1 - pw, z0, px1, py1, z1);
+      L(px0, py0, z0, px0 + pw, py1, z1); L(px1 - pw, py0, z0, px1, py1, z1);
+    }
+    // qora dastak + kalit rozetkasi
+    const zz0 = s > 0 ? lt / 2 : -lt / 2 - 0.012, zz1 = s > 0 ? lt / 2 + 0.012 : -lt / 2;
+    const hx = lw - 0.07;
+    const hm = metal ? M.chrome : M.matteBlack;
+    L(hx - 0.028, 0.97, zz0, hx + 0.028, 1.03, zz1, hm);
+    const lz0 = s > 0 ? lt / 2 + 0.012 : -lt / 2 - 0.05, lz1 = s > 0 ? lt / 2 + 0.05 : -lt / 2 - 0.012;
+    L(hx - 0.13, 0.99, lz0, hx + 0.012, 1.012, lz1, hm);
+    L(hx - 0.025, 0.86, zz0, hx + 0.025, 0.91, zz1, hm);
+    if (metal) L(lw / 2 - 0.012, 1.5, zz0, lw / 2 + 0.012, 1.524, zz1, M.chrome);   // ko'zcha
+  }
+  if (number) {   // tashqi (s = +1) tomonda raqam
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshStandardMaterial({ map: textTex([number], 200, 120, '#d9b46a', '#2a2a2a', 80, '800'), metalness: 0.6, roughness: 0.3 }));
+    pl.position.set(lw / 2, 1.72, lt / 2 + 0.003); leaf.add(pl);
+  }
+  for (const y of [0.22, 1.05, 1.82]) L(-0.006, y, -lt / 2 - 0.002, 0.006, y + 0.1, lt / 2 + 0.002, M.matteBlack); // petlya
+  // joylashtirish
+  const ha = hinge === 'a0' ? a0 + lin + 0.003 : a1 - lin - 0.003;
+  const ht = openDir > 0 ? t1 - lt / 2 - 0.006 : t0 + lt / 2 + 0.006;
+  let closed;
+  if (axis === 'z') { g.position.set(ht, 0, ha); closed = hinge === 'a0' ? -Math.PI / 2 : Math.PI / 2; }
+  else { g.position.set(ha, 0, ht); closed = hinge === 'a0' ? 0 : Math.PI; }
+  const o = axis === 'z' ? [openDir, 0] : [0, openDir];
+  const dot = Math.sin(closed) * o[0] + Math.cos(closed) * o[1];
+  const openAng = (dot < 0 ? 1 : -1) * Math.PI / 2 * 0.92;
+  g.rotation.y = closed;
+  scene.add(g);
+  const mid = (a0 + a1) / 2, tm = (t0 + t1) / 2;
+  doors.push({ g, closed, openAng, cur: 0, y: 0, cx: axis === 'z' ? tm : mid, cz: axis === 'z' ? mid : tm });
+}
+// Kirish eshigi — metall, raqami 154, koridor tomonga ochiladi
+interiorDoor({ axis: 'x', a0: ENTR0, a1: ENTR1, t0: -EXT, t1: 0, hinge: 'a1', openDir: -1, h: DOOR_H, metal: true, number: '154' });
+interiorDoor({ axis: 'z', a0: BDOOR_Z0, a1: BDOOR_Z1, t0: BATH_X, t1: BATH_X + 0.1, hinge: 'a1', openDir: 1 });
+interiorDoor({ axis: 'x', a0: BEDDOOR_X0, a1: BEDDOOR_X1, t0: BATH_Z, t1: BATH_Z + 0.1, hinge: 'a1', openDir: 1 });
+
+function updateDoors(dt) {
+  for (const d of doors) {
+    const same = Math.abs(player.y - d.y) < 1.5;
+    const dist = same ? Math.hypot(player.x - d.cx, player.z - d.cz) : 99;
+    const target = mode === 'overview' || dist < 1.6 ? 1 : (dist > 2.4 ? 0 : (d.cur > 0.5 ? 1 : 0));
+    d.cur += (target - d.cur) * Math.min(1, dt * 3.5);
+    if (d.apply) d.apply(d.cur); else d.g.rotation.y = d.closed + d.openAng * d.cur;
+  }
+}
+
+// ============================================================
+//  RADIATORLAR — oq alyumin seksiyali (videodagidek)
+// ============================================================
+function radiator(face, dir, a0, sections, y0 = 0.12, hh = 0.58) {
+  // devor x = face tekisligida, z bo'ylab cho'zilgan; dir — xona tomoni
+  const sw = 0.08, gap = 0.035, dp = 0.08;
+  const X = (d0, d1) => [Math.min(face + dir * d0, face + dir * d1), Math.max(face + dir * d0, face + dir * d1)];
+  const [fx0, fx1] = X(gap, gap + dp);
+  for (let i = 0; i < sections; i++) {
+    const a = a0 + i * sw;
+    box(fx0, y0, a + 0.005, fx1, y0 + hh, a + sw - 0.005, M.radiator);
+    const [gx0, gx1] = X(gap + 0.01, gap + dp - 0.01);
+    box(gx0, y0 + hh, a + 0.012, gx1, y0 + hh + 0.012, a + sw - 0.012, M.radiator);
+  }
+  const [cx0, cx1] = X(gap + 0.025, gap + 0.055);
+  box(cx0, y0 + 0.03, a0, cx1, y0 + 0.07, a0 + sections * sw, M.radiator);
+  box(cx0, y0 + hh - 0.07, a0, cx1, y0 + hh - 0.03, a0 + sections * sw, M.radiator);
+  const px = face + dir * (gap + 0.04);
+  cyl(0.01, 0.01, y0 + 0.05, px, (y0 + 0.05) / 2, a0 - 0.03, M.radiator);
+  cyl(0.01, 0.01, y0 + 0.05, px, (y0 + 0.05) / 2, a0 + sections * sw + 0.03, M.radiator);
+  colliders.push({ x1: Math.min(fx0, face), z1: a0, x2: Math.max(fx1, face), z2: a0 + sections * sw });
+}
+radiator(0.01, 1, 0.07, 4, 0.2);             // hammom
+radiator(X_BW0, -1, 1.28, 8);                // oshxona — balkon derazasi ostida
+
+// ============================================================
+//  OSHXONA: gaz plita, kichik rakovina, gaz trubasi, hisoblagich
+// ============================================================
+{
+  // Gaz plita 50x60
+  const px0 = 11.85, px1 = 12.35, pz0 = W - 0.6, pz1 = W - 0.01;
+  box(px0, 0.0, pz0, px1, 0.85, pz1, M.enamel);
+  box(px0, 0.85, pz0, px1, 0.86, pz1, M.black);
+  box(px0, 0.86, pz1 - 0.06, px1, 0.98, pz1, M.enamel);             // orqa panel
+  for (const [dx, dz, r] of [[0.13, 0.15, 0.05], [0.37, 0.15, 0.04], [0.13, 0.4, 0.04], [0.37, 0.4, 0.05]]) {
+    cyl(r, r, 0.02, px0 + dx, 0.87, pz0 + dz, M.black);
+    cyl(r * 0.55, r * 0.55, 0.012, px0 + dx, 0.885, pz0 + dz, M.steel);
+  }
+  box(px0 + 0.02, 0.892, pz0 + 0.02, px1 - 0.02, 0.9, pz0 + 0.03, M.black);   // panjara
+  box(px0 + 0.02, 0.892, pz1 - 0.1, px1 - 0.02, 0.9, pz1 - 0.09, M.black);
+  box(px0 + 0.245, 0.892, pz0 + 0.02, px0 + 0.255, 0.9, pz1 - 0.09, M.black);
+  box(px0 + 0.04, 0.12, pz0 - 0.01, px1 - 0.04, 0.62, pz0, M.darkGlass);      // duxovka oynasi
+  box(px0 + 0.06, 0.66, pz0 - 0.04, px1 - 0.06, 0.68, pz0 - 0.02, M.chrome);  // dastak
+  for (let i = 0; i < 4; i++)
+    cyl(0.018, 0.018, 0.03, px0 + 0.08 + i * 0.113, 0.77, pz0 - 0.015, M.black, { rotX: Math.PI / 2 });
+  colliders.push({ x1: px0, z1: pz0, x2: px1, z2: pz1 });
+
+  // Kichik rakovina — oddiy tumba ustida
+  const sx0 = 10.9, sx1 = 11.5, sz0 = W - 0.55, sz1 = W - 0.01;
+  box(sx0, 0, sz0, sx1, 0.1, sz1, M.black);
+  box(sx0, 0.1, sz0, sx1, 0.84, sz1, M.plastic);
+  box(sx0 + 0.299, 0.15, sz0 - 0.005, sx0 + 0.301, 0.8, sz0, M.cord);       // eshikchalar orasi
+  box(sx0 + 0.24, 0.72, sz0 - 0.02, sx0 + 0.28, 0.74, sz0, M.chrome);
+  box(sx0 + 0.32, 0.72, sz0 - 0.02, sx0 + 0.36, 0.74, sz0, M.chrome);
+  box(sx0 - 0.01, 0.84, sz0 - 0.01, sx1 + 0.01, 0.87, sz1, M.steel);         // zanglamas usti
+  box(sx0 + 0.1, 0.871, sz0 + 0.08, sx1 - 0.1, 0.873, sz1 - 0.12, new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.25, metalness: 0.9 }));
+  cyl(0.014, 0.014, 0.25, (sx0 + sx1) / 2, 0.99, sz1 - 0.06, M.chrome);
+  cyl(0.011, 0.011, 0.18, (sx0 + sx1) / 2, 1.1, sz1 - 0.14, M.chrome, { rotX: Math.PI / 2 });
+  box(sx0 - 0.01, 0.87, sz1 - 0.02, sx1 + 0.01, 1.0, sz1, M.steel);          // orqa bortik
+  colliders.push({ x1: sx0, z1: sz0, x2: sx1, z2: sz1 });
+
+  // Gaz trubasi (sariq), hisoblagich, egiluvchan shlang
+  const gx = RISER.x1 - 0.04, gz = RISER.z1 + 0.12;
+  cyl(0.016, 0.016, H - 1.55, gx, 1.55 + (H - 1.55) / 2, gz, M.gasPipe);
+  box(gx - 0.1, 1.2, gz - 0.02, gx + 0.03, 1.5, gz + 0.22, M.meter);         // hisoblagich
+  box(gx - 0.105, 1.35, gz + 0.04, gx - 0.1, 1.42, gz + 0.17, M.darkGlass);
+  cyl(0.016, 0.016, 0.5, gx, 0.95, gz, M.gasPipe);
+  cyl(0.012, 0.012, 0.2, gx - 0.012, 0.7, gz, M.gasPipe, { rotZ: Math.PI / 2 });
+  box(gx - 0.035, 0.66, gz - 0.035, gx + 0.015, 0.73, gz + 0.035, M.gasPipe); // kran
+  cyl(0.012, 0.012, 0.18, px1 + 0.04, 0.7, gz + 0.02, M.cord, { rotZ: Math.PI / 2 }); // shlang
+}
+
+// ============================================================
+//  ELEKTR: rozetka, vyklyuchatel, shit, chiroqlar
+// ============================================================
+function socket(axis, a, t, y, sign) {
+  // axis 'x' => devor z = t da; sign — xona tomoni
+  if (axis === 'x') box(a - 0.04, y - 0.04, t, a + 0.04, y + 0.04, t + 0.012 * sign, M.plastic, { cast: false });
+  else box(t, y - 0.04, a - 0.04, t + 0.012 * sign, y + 0.04, a + 0.04, M.plastic, { cast: false });
+}
+socket('x', 3.75, 0, 1.0, 1);              // dahliz vyklyuchatel
+socket('x', BEDDOOR_X0 - 0.15, BATH_Z + 0.1, 1.0, 1); // yotoqxona vyklyuchatel
+socket('z', BDOOR_Z1 + 0.12, BATH_X + 0.1, 1.0, 1);    // hammom vyklyuchatel
+socket('x', 1.0, W, 0.3, -1); socket('x', 3.6, W, 0.3, -1);    // yotoqxona rozetkalar
+socket('x', 6.0, W, 0.3, -1); socket('x', 6.5, 0, 0.3, 1);     // mehmonxona
+socket('x', 10.3, 0, 0.3, 1); socket('x', 11.2, W, 1.1, -1); socket('x', 11.6, W, 1.1, -1); // oshxona
+box(4.6, 1.5, 0, 4.9, 1.85, 0.09, M.plastic);                    // elektr shiti
+
+const lamps = [];
+const LAMP_POS = [[1.1, 0.6], [3.2, 0.6], [2.1, 2.35], [6.45, 1.7], [10.9, 1.7], [14.1, 1.7]];
+for (const [x, z] of LAMP_POS) {
+  // videodagidek: qora rozetka, qisqa qora sim, qora patron, oq LED lampochka
+  const rose = cyl(0.045, 0.05, 0.015, x, H - 0.0075, z, M.matteBlack, { cast: false });
+  const cord = cyl(0.003, 0.003, 0.2, x, H - 0.11, z, M.cord, { cast: false });
+  cyl(0.018, 0.02, 0.055, x, H - 0.235, z, M.matteBlack, { cast: false });
+  cyl(0.022, 0.016, 0.03, x, H - 0.275, z, M.plastic, { cast: false });
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 14), M.bulb.clone());
+  b.scale.set(1, 1.15, 1);
+  b.position.set(x, H - 0.315, z); scene.add(b);
+  ceilingObjs.push(rose);
+  const l = new THREE.PointLight(0xfff0dc, 9, 9, 2);
+  l.position.set(x, H - 0.4, z);
+  scene.add(l);
+  lamps.push({ light: l, bulb: b });
+  ceilingObjs.push(cord);
+}
+
+// ============================================================
+//  TASHQI MUHIT: 19-bino fasadi, kompleks binolari, o'rmon, xususiy uylar, yo'l
+// ============================================================
+// 154-xonadon: har qavatda 10 ta xonadon (14, 24, ... 154) → taxminan 16-qavat.
+const QAVAT = 16, FLOORS = 17, FH = 3.0;
+const FLOOR_Y = -(QAVAT - 1) * FH;          // yer sathi
+const ROOF_Y = FLOOR_Y + FLOORS * FH;       // tom
+scene.fog = new THREE.Fog(0xdbe9f3, 200, 1500);
+
+// --- Fasad teksturasi (rasmdagidek: oq panel, to'q kulrang pilyastr, terrakota polosa, balkon) ---
+function facadeTex(variant) {
+  const MW = 7.2, PX = 142, c = document.createElement('canvas');
+  c.width = Math.round(MW * PX); c.height = Math.round(FH * PX);
+  const g = c.getContext('2d'), Hc = c.height;
+  const R = (x0, y0, x1, y1, col) => { g.fillStyle = col; g.fillRect(x0 * PX, Hc - y1 * PX, (x1 - x0) * PX, (y1 - y0) * PX); };
+  const glass = (x0, y0, x1, y1) => {
+    const gr = g.createLinearGradient(0, Hc - y1 * PX, 0, Hc - y0 * PX);
+    gr.addColorStop(0, '#6f8aa3'); gr.addColorStop(0.5, '#2f3d4c'); gr.addColorStop(1, '#3d4b5a');
+    g.fillStyle = gr; g.fillRect(x0 * PX, Hc - y1 * PX, (x1 - x0) * PX, (y1 - y0) * PX);
+  };
+  R(0, 0, MW, FH, '#ecebe8');                                  // oq panel
+  // terrakota (yog'och) polosa
+  R(0.5, 0, 1.1, FH, '#a8603f');
+  g.strokeStyle = 'rgba(70,30,15,0.35)'; g.lineWidth = 2;
+  for (let x = 0.55; x < 1.1; x += 0.09) { g.beginPath(); g.moveTo(x * PX, 0); g.lineTo(x * PX, Hc); g.stroke(); }
+  // deraza
+  R(1.15, 0.85, 2.5, 2.45, '#f4f4f2'); glass(1.2, 0.9, 2.45, 2.4); R(1.8, 0.9, 1.85, 2.4, '#f4f4f2');
+  // to'q kulrang pilyastr
+  R(3.0, 0, 3.6, FH, variant ? '#3f4348' : '#5a5e64');
+  // balkon: chuqur fon, eshik+deraza, plita, qora panjara
+  R(3.6, 0, 6.6, FH, '#8d9096');
+  glass(3.9, 0.3, 4.6, 2.3); glass(4.7, 1.0, 6.3, 2.3);
+  R(4.62, 0.3, 4.7, 2.3, '#f4f4f2'); R(5.48, 1.0, 5.52, 2.3, '#f4f4f2');
+  R(3.6, 0, 6.6, 0.28, '#f2f2f0');                             // balkon plitasi
+  g.fillStyle = '#1f2124';
+  g.fillRect(3.6 * PX, Hc - 1.33 * PX, 3.0 * PX, 0.05 * PX);   // tutqich
+  for (let x = 3.65; x < 6.6; x += 0.12) g.fillRect(x * PX, Hc - 1.3 * PX, 0.025 * PX, 1.02 * PX);
+  R(6.6, 0, MW, FH, '#ecebe8');
+  R(0, 0, MW, 0.06, '#c9c8c4');                                // qavatlararo chok
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / MW, 1 / FH);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const facadeMatA = new THREE.MeshStandardMaterial({ map: facadeTex(0), roughness: 0.8 });
+const facadeMatB = new THREE.MeshStandardMaterial({ map: facadeTex(1), roughness: 0.8 });
+const roofMat = new THREE.MeshStandardMaterial({ color: 0x55585d, roughness: 0.9 });
+const crownMat = new THREE.MeshStandardMaterial({ color: 0x3c3f44, roughness: 0.7 });
+M.facade.color.set(0xecebe8);
+
+// --- O'zimizning bino (19-bino). Xonadon x 0..14.9, z 0..3.4 da; bino sharqqa 43 m, eni 25 m ---
+const B = { x0: -28.2, x1: X_BAL + 0.12, z0: -11, z1: 14.4 };
+{
+  const o = { cast: false, ceiling: true };
+  // pastki va yuqori qavatlar (bizning balkon ustuni bundan mustasno)
+  for (const [y0, y1] of [[FLOOR_Y, -0.36], [H + 0.26, ROOF_Y]]) {
+    box(X_BW1, y0, B.z0, B.x1, y1, 0, facadeMatA, o);
+    box(X_BW1, y0, W, B.x1, y1, B.z1, facadeMatA, o);
+  }
+  box(B.x0, H + 0.26, B.z0, X_BW1, ROOF_Y, B.z1, facadeMatA, o);
+  box(B.x0, FLOOR_Y + FH, B.z0, X_BW1, -0.36, B.z1, facadeMatA, o);
+  // 1-qavat — podyezd lobbisi uchun bo'sh joy (x -9.2..-0.3, z B.z0..-1.6), eshik x -6..-4.4
+  const GY0 = FLOOR_Y, GY1 = FLOOR_Y + FH;
+  box(B.x0, GY0, B.z0, -9.2, GY1, B.z1, facadeMatA, o);
+  box(-0.3, GY0, B.z0, X_BW1, GY1, B.z1, facadeMatA, o);
+  box(-9.2, GY0, -1.6, -0.3, GY1, B.z1, facadeMatA, o);
+  box(-9.2, GY0, B.z0, -6.0, GY1, B.z0 + 0.25, facadeMatA, o);
+  box(-4.4, GY0, B.z0, -0.3, GY1, B.z0 + 0.25, facadeMatA, o);
+  box(-6.0, GY0 + 2.5, B.z0, -4.4, GY1, B.z0 + 0.25, facadeMatA, o);
+  // bizning qavat: qo'shni xonadonlar va yadro (koridor + lift holli uchun bo'sh joy)
+  box(B.x0, -0.36, B.z0, -9.4, H + 0.26, -EXT, facadeMatA, o);
+  box(-9.4, -0.36, B.z0, 4.4, H + 0.26, -6.7, facadeMatA, o);
+  box(4.4, -0.36, B.z0, B.x1, H + 0.26, -EXT, facadeMatA, o);
+  box(B.x0, -0.36, -0.45, -0.55, H + 0.26, W + EXT, facadeMatA, o);
+  box(B.x0, -0.36, W + EXT, B.x1, H + 0.26, B.z1, facadeMatA, o);
+  // tom tepasidagi to'q kulrang "toj" va tom
+  box(B.x0 - 0.3, ROOF_Y, B.z0 - 0.3, B.x1 + 0.3, ROOF_Y + 1.6, B.z1 + 0.3, crownMat, o);
+  box(B.x0 + 8, ROOF_Y + 1.6, B.z0 + 6, B.x0 + 22, ROOF_Y + 4.5, B.z1 - 6, roofMat, o);
+
+  // Bizning balkon ustunidagi boshqa qavatlar balkonlari (ust-ust joylashgan)
+  const backCan = document.createElement('canvas'); backCan.width = 340; backCan.height = 300;
+  { const g = backCan.getContext('2d'), P = 100, Hc = 300;
+    g.fillStyle = '#e6e4df'; g.fillRect(0, 0, 340, 300);
+    const gl = (z0, y0, z1, y1) => { g.fillStyle = '#f4f4f2'; g.fillRect(z0 * P - 5, Hc - y1 * P - 5, (z1 - z0) * P + 10, (y1 - y0) * P + 10);
+      const gr = g.createLinearGradient(0, Hc - y1 * P, 0, Hc - y0 * P); gr.addColorStop(0, '#71899e'); gr.addColorStop(1, '#2e3a47');
+      g.fillStyle = gr; g.fillRect(z0 * P, Hc - y1 * P, (z1 - z0) * P, (y1 - y0) * P); };
+    gl(1.25, 0.9, 1.95, 2.25); gl(2.05, 0.05, 2.7, 2.25); }
+  const backTex = new THREE.CanvasTexture(backCan); backTex.colorSpace = THREE.SRGBColorSpace;
+  backTex.wrapS = backTex.wrapT = THREE.RepeatWrapping; backTex.repeat.set(1 / 3.4, 1 / FH);
+  const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.85 });
+  const railCan = document.createElement('canvas'); railCan.width = 24; railCan.height = 600;
+  { const g = railCan.getContext('2d'), P = 200; g.fillStyle = '#25272a';
+    g.fillRect(0, 600 - 1.08 * P, 24, 0.06 * P); g.fillRect(0, 600 - 0.92 * P, 24, 0.03 * P); g.fillRect(0, 600 - 0.15 * P, 24, 0.03 * P);
+    g.fillRect(8, 600 - 1.05 * P, 5, 0.92 * P); }
+  const railTex = new THREE.CanvasTexture(railCan); railTex.wrapS = railTex.wrapT = THREE.RepeatWrapping;
+  railTex.repeat.set(1 / 0.12, 1 / FH); railTex.colorSpace = THREE.SRGBColorSpace;
+  const railMat = new THREE.MeshStandardMaterial({ map: railTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.5 });
+  for (let f = -(QAVAT - 1); f < FLOORS - QAVAT + 1; f++) {
+    if (f === 0) continue;
+    const fy = f * FH;
+    box(X_BW1, fy - 0.3, 0, X_BAL + 0.14, fy, W, M.facade, o);                    // plita
+    box(X_BW1 - 0.3, fy, 0, X_BW1, fy + FH - 0.3, W, backMat, o);                // orqa devor (deraza + eshik)
+    if (f < FLOORS - QAVAT + 1) box(X_BAL + 0.04, fy, 0, X_BAL + 0.06, fy + 1.1, W, railMat, o); // panjara
+  }
+}
+
+// --- Yer: hovli, yo'laklar, o'rmon, xususiy uylar, yo'l ---
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x6f7d55, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = FLOOR_Y; scene.add(ground);
+const flatMats = new Map();   // bir xil rangga bitta material (birlashtirish uchun)
+const flat = (x0, z0, x1, z1, col, dy = 0.03) => {
+  if (!flatMats.has(col)) flatMats.set(col, new THREE.MeshStandardMaterial({ color: col, roughness: 0.95 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), flatMats.get(col));
+  m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, FLOOR_Y + dy, (z0 + z1) / 2); scene.add(m); return m;
+};
+flat(-320, -260, 34, 300, 0xb9b3a7);                 // kompleks hududi (bruschatka)
+flat(-300, -240, 30, 280, 0x7f9160, 0.05);           // maysazor
+for (let x = -300; x <= 30; x += 62) flat(x - 4, -240, x + 4, 280, 0xcfc8bb, 0.08); // yo'laklar
+for (let z = -240; z <= 280; z += 66) flat(-300, z - 3.5, 30, z + 3.5, 0xcfc8bb, 0.08);
+flat(B.x1 + 2, -60, B.x1 + 9, 80, 0x5b5d60, 0.1);   // bino oldidagi proyezd
+flat(190, -2000, 214, 2000, 0x4d4f52, 0.06);         // katta yo'l
+for (let z = -1990; z < 2000; z += 12) flat(201.6, z, 202.4, z + 5, 0xeeeeee, 0.09); // razmetka
+
+// --- Kompleksning boshqa binolari (16–17 qavat) ---
+function tower(cx, cz, w, d, floors, rot = 0, mat = facadeMatA) {
+  const h = floors * FH;
+  const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); worldUV(g);
+  const m = new THREE.Mesh(g, [mat, mat, roofMat, roofMat, mat, mat]);
+  m.position.set(cx, FLOOR_Y, cz); m.rotation.y = rot; scene.add(m);
+  const hw = (rot ? d : w) / 2 + 0.3, hd = (rot ? w : d) / 2 + 0.3;
+  groundColliders.push({ x1: cx - hw, z1: cz - hd, x2: cx + hw, z2: cz + hd });
+  const cr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 1.6, d + 0.6), crownMat);
+  cr.position.set(cx, FLOOR_Y + h + 0.8, cz); cr.rotation.y = rot; scene.add(cr);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w * 0.35, 3, d * 0.4), roofMat);
+  top.position.set(cx, FLOOR_Y + h + 1.5, cz); top.rotation.y = rot; scene.add(top);
+}
+{
+  const r = rng(77), mats = [facadeMatA, facadeMatB];
+  // bino orqasi va yonlaridagi qatorlar (kompleks), balkon tomoni — ochiq manzara
+  const spots = [];
+  for (let gx = -300; gx <= 10; gx += 62) for (let gz = -230; gz <= 270; gz += 66) {
+    const cx = gx + 31, cz = gz + 33;
+    if (cx > B.x0 - 25 && cz > B.z0 - 30 && cz < B.z1 + 30) continue;  // o'zimizning bino
+    spots.push([cx, cz]);
+  }
+  for (const [cx, cz] of spots) {
+    const w = 26 + r() * 18, d = 18 + r() * 6;
+    tower(cx + (r() - 0.5) * 6, cz + (r() - 0.5) * 6, w, d, 16 + ((r() * 2) | 0), (r() < 0.5 ? 0 : Math.PI / 2), mats[(r() * 2) | 0]);
+  }
+}
+
+// --- O'rmon va xususiy uylar (InstancedMesh — tez ishlaydi) ---
+{
+  const r = rng(5);
+  const trunkG = new THREE.CylinderGeometry(0.25, 0.35, 4, 6); trunkG.translate(0, 2, 0);
+  const crownG = new THREE.IcosahedronGeometry(1, 1);
+  const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 1 }), 2600);
+  const crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 2600);
+  const houseG = new THREE.BoxGeometry(1, 1, 1); houseG.translate(0, 0.5, 0);
+  const houses = new THREE.InstancedMesh(houseG, new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.9 }), 700);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  let ti = 0, hi = 0;
+  const addTree = (x, z, s) => {
+    if (ti >= 2600) return;
+    mtx.compose(new THREE.Vector3(x, FLOOR_Y, z), q, new THREE.Vector3(s, s, s)); trunks.setMatrixAt(ti, mtx);
+    mtx.compose(new THREE.Vector3(x, FLOOR_Y + 4 * s + 2.2 * s, z), q, new THREE.Vector3(3.2 * s, 3.6 * s, 3.2 * s)); crowns.setMatrixAt(ti, mtx);
+    col.setHSL(0.24 + r() * 0.06, 0.38 + r() * 0.15, 0.22 + r() * 0.1); crowns.setColorAt(ti, col);
+    ti++;
+  };
+  // hovlidagi daraxtlar
+  for (let i = 0; i < 260; i++) {
+    const x = -300 + r() * 330, z = -240 + r() * 520;
+    if (x > B.x0 - 6 && x < B.x1 + 12 && z > B.z0 - 6 && z < B.z1 + 6) continue;
+    addTree(x, z, 0.8 + r() * 0.5);
+  }
+  // bino oldidagi o'rmon zonasi
+  for (let i = 0; i < 900; i++) addTree(40 + r() * 140, -400 + r() * 800, 1.0 + r() * 0.7);
+  // xususiy uylar (oq tomli) va ular orasidagi daraxtlar — yo'lning ikki tomonida
+  for (const [xa, xb] of [[95, 185], [220, 520]]) {
+    for (let x = xa; x < xb; x += 26) for (let z = -900; z < 900; z += 22) {
+      if (r() < 0.25) { addTree(x + r() * 10, z + r() * 10, 0.9 + r() * 0.5); continue; }
+      if (hi >= 700) continue;
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (r() - 0.5) * 0.2);
+      mtx.compose(new THREE.Vector3(x + r() * 6, FLOOR_Y, z + r() * 6), qq, new THREE.Vector3(9 + r() * 6, 3.5 + r() * 3, 10 + r() * 6));
+      houses.setMatrixAt(hi++, mtx);
+      if (r() < 0.6) addTree(x + 16, z + r() * 14, 0.8 + r() * 0.4);
+    }
+  }
+  trunks.count = crowns.count = ti; houses.count = hi;
+  scene.add(trunks, crowns, houses);
+}
+
+// ============================================================
+//  PODYEZD (1-qavat), LIFT, 16-QAVAT KORIDORI
+//  Yo'l: hovli → podyezd eshigi → lift holli → lift (E) → 16-qavat → koridor → 154-xonadon
+// ============================================================
+const G = FLOOR_Y;                                   // 1-qavat poli
+const LOBBY = { x0: -9.2, x1: -0.3, z0: B.z0, z1: -1.6 };
+const PDOOR = { x0: -6.0, x1: -4.4 };                // podyezd eshigi (z = B.z0 fasadida)
+const LIFTS = [-4.95, -3.05];                        // lift eshiklari markazi (z), x = -9.2 devorida
+const hallFloorTex = canvasTex(512, 1.2, (g, s) => {
+  g.fillStyle = '#c9c2b6'; g.fillRect(0, 0, s, s);
+  noise(g, s, 9000, ['#c3bcb0', '#d0c9bd', '#bfb8ac'], 1, 4, 41);
+  g.fillStyle = '#a39c91'; g.fillRect(0, 0, s, 3); g.fillRect(0, s / 2, s, 3); g.fillRect(0, 0, 3, s); g.fillRect(s / 2, 0, 3, s);
+});
+const hallFloor = new THREE.MeshStandardMaterial({ map: hallFloorTex, roughness: 0.3 });
+const hallWall = new THREE.MeshStandardMaterial({ map: paintTex, color: 0xe2ddd3, roughness: 0.9 });
+const hallLights = [];
+function hallLight(x, y, z) {
+  box(x - 0.3, y - 0.02, z - 0.3, x + 0.3, y, z + 0.3, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.6 }), { cast: false });
+  const l = new THREE.PointLight(0xfff6ea, 7, 10, 2); l.position.set(x, y - 0.25, z); scene.add(l); l.userData.ground = y < -1; hallLights.push(l);
+}
+// Lift eshiklari (po'lat) + chaqirish tugmasi; ko'rinish uchun (ichkariga E bilan kiriladi)
+function liftDoors(y0, floorLabel, fx) {
+  for (const zc of LIFTS) {
+    box(fx, y0, zc - 0.55, fx + 0.03, y0 + 2.25, zc + 0.55, M.steel, { cast: false });          // ramka
+    box(fx + 0.03, y0, zc - 0.45, fx + 0.04, y0 + 2.1, zc - 0.005, M.chrome, { cast: false });  // tabaqalar
+    box(fx + 0.03, y0, zc + 0.005, fx + 0.04, y0 + 2.1, zc + 0.45, M.chrome, { cast: false });
+    box(fx, y0 + 1.0, zc + 0.62, fx + 0.025, y0 + 1.25, zc + 0.72, M.steel, { cast: false });   // tugma paneli
+    const btn = cyl(0.015, 0.015, 0.01, fx + 0.03, y0 + 1.12, zc + 0.67, new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x3399ff, emissiveIntensity: 1.5 }), { rotZ: Math.PI / 2, cast: false });
+    plate(textTex([floorLabel], 128, 64, '#1d2a33', '#ff9a3c', 40, '700'), fx + 0.031, y0 + 2.4, zc, 0.24, 0.12, Math.PI / 2);
+  }
+}
+
+// ---------- 16-qavat: lift holli + koridor (bizning qavat, y = 0) ----------
+{
+  COL = colliders;
+  const o = { collide: true, cast: false };
+  box(-9.2, -0.35, -6.7, 4.4, 0, -0.2, hallFloor, { cast: false });                       // pol
+  box(-9.2, H, -6.7, 4.4, H + 0.25, -0.2, M.ceiling, { cast: false, ceiling: true });      // shift
+  box(-9.2, 0, -0.5, -0.2, H, -0.2, hallWall, o);                                         // shaxta tomondagi devor
+  box(-0.5, 0, -0.2, -0.2, H, 0, hallWall, o);
+  box(-0.5, 0, -2.0, 4.4, H, -1.8, hallWall, o);                                          // koridorning qarshi devori
+  box(4.2, 0, -1.8, 4.4, H, -0.2, hallWall, o);                                           // koridor oxiri
+  box(-9.4, 0, -6.7, -9.0, H, -0.5, hallWall, o);                                         // lift devori
+  box(-9.2, 0, -6.7, -0.3, H, -6.5, hallWall, o);                                         // janubiy devor
+  box(-0.5, 0, -6.5, -0.3, H, -2.0, hallWall, o);                                         // sharqiy devor
+  // bizning xonadon devorining koridor tomoni
+  skin('x', -EXT, -1, -0.2, ENTR0, 0, H, hallWall);
+  skin('x', -EXT, -1, ENTR1, 4.2, 0, H, hallWall);
+  skin('x', -EXT, -1, ENTR0, ENTR1, DOOR_H + 0.08, H, hallWall);
+  liftDoors(0, '16', -9.0);
+  // qo'shni xonadonlar eshiklari (dekor)
+  for (const x0 of [0.4, 2.9]) {
+    box(x0, 0, -1.83, x0 + 0.9, 2.1, -1.8, M.door, { cast: false });
+    box(x0 + 0.72, 1.0, -1.86, x0 + 0.84, 1.025, -1.83, M.chrome, { cast: false });
+  }
+  // zinapoya eshigi (dekor) va qavat belgisi
+  box(-4.2, 0, -6.5, -3.2, 2.1, -6.47, new THREE.MeshStandardMaterial({ color: 0x7d858c, roughness: 0.6, metalness: 0.4 }), { cast: false });
+  plate(textTex(['Zinapoya'], 256, 64, '#2e7d4f', '#ffffff', 34), -3.7, 2.3, -6.465, 0.5, 0.125, 0);
+  plate(textTex(['16', 'qavat'], 256, 256, '#f2f0ea', '#33373c', 92, '700'), -0.51, 1.6, -4.2, 0.5, 0.5, -Math.PI / 2);
+  plate(textTex(['154 →'], 256, 64, '#f2f0ea', '#33373c', 40, '700'), -0.51, 2.05, -2.6, 0.4, 0.1, -Math.PI / 2);
+  hallLight(-4.8, H, -3.8); hallLight(1.8, H, -1.0);
+}
+
+// ---------- 1-qavat: podyezd (lobbi) ----------
+{
+  COL = groundColliders;
+  const o = { cast: false, ceiling: true };
+  box(LOBBY.x0, G - 0.2, LOBBY.z0 + 0.25, LOBBY.x1, G + 0.12, LOBBY.z1, hallFloor, { cast: false });
+  box(LOBBY.x0, G + 2.85, LOBBY.z0, LOBBY.x1, G + 3.0, LOBBY.z1, M.ceiling, o);
+  // ichki yuzalar — bo'yalgan
+  skin('z', LOBBY.x0, 1, LOBBY.z0, LOBBY.z1, G, G + 2.85, hallWall);
+  skin('z', LOBBY.x1, -1, LOBBY.z0, LOBBY.z1, G, G + 2.85, hallWall);
+  skin('x', LOBBY.z1, -1, LOBBY.x0, LOBBY.x1, G, G + 2.85, hallWall);
+  skin('x', LOBBY.z0 + 0.25, 1, LOBBY.x0, PDOOR.x0, G, G + 2.85, hallWall);
+  skin('x', LOBBY.z0 + 0.25, 1, PDOOR.x1, LOBBY.x1, G, G + 2.85, hallWall);
+  liftDoors(G + 0.12, '1', LOBBY.x0);
+  // pochta qutilari
+  const mbTex = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#9aa1a8'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#5d646b'; g.lineWidth = 4;
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { g.strokeRect(i * 64 + 4, j * 64 + 4, 56, 56); g.fillStyle = '#4a5056'; g.fillRect(i * 64 + 16, j * 64 + 14, 32, 6); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  plate(mbTex, LOBBY.x1 - 0.01, G + 1.35, -7.5, 1.6, 0.8, -Math.PI / 2);
+  plate(textTex(['1', 'qavat'], 256, 256, '#f2f0ea', '#33373c', 92, '700'), LOBBY.x1 - 0.01, G + 1.6, -4.2, 0.5, 0.5, -Math.PI / 2);
+  hallLight(-5, G + 2.85, -8.2); hallLight(-5, G + 2.85, -3.8);
+  // kirish: shisha eshik ramkasi, soyabon, zinapoyacha, yozuv
+  const alu = new THREE.MeshStandardMaterial({ color: 0x2b2e32, roughness: 0.4, metalness: 0.6 });
+  box(PDOOR.x0, G, LOBBY.z0 + 0.08, PDOOR.x0 + 0.06, G + 2.5, LOBBY.z0 + 0.17, alu, { cast: false });
+  box(PDOOR.x1 - 0.06, G, LOBBY.z0 + 0.08, PDOOR.x1, G + 2.5, LOBBY.z0 + 0.17, alu, { cast: false });
+  box(PDOOR.x0, G + 2.4, LOBBY.z0 + 0.08, PDOOR.x1, G + 2.5, LOBBY.z0 + 0.17, alu, { cast: false });
+  const glassDoorMat = new THREE.MeshStandardMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2, depthWrite: false });
+  const leafs = [];
+  for (const [a, b] of [[PDOOR.x0 + 0.06, -5.2], [-5.2, PDOOR.x1 - 0.06]]) {
+    const g = new THREE.Group();
+    box(a, G, LOBBY.z0 + 0.11, b, G + 2.4, LOBBY.z0 + 0.14, glassDoorMat, { cast: false, parent: g });
+    box(a, G, LOBBY.z0 + 0.1, b, G + 0.12, LOBBY.z0 + 0.15, alu, { cast: false, parent: g });
+    box(a, G + 2.32, LOBBY.z0 + 0.1, b, G + 2.4, LOBBY.z0 + 0.15, alu, { cast: false, parent: g });
+    scene.add(g); leafs.push(g);
+  }
+  doors.push({ cx: -5.2, cz: LOBBY.z0 + 0.12, y: G, cur: 0, apply: c => { leafs[0].position.x = -0.72 * c; leafs[1].position.x = 0.72 * c; } });
+  box(-7.0, G + 2.75, LOBBY.z0 - 1.8, -3.4, G + 2.95, LOBBY.z0, crownMat, o);                    // soyabon
+  box(-7.0, G - 0.2, LOBBY.z0 - 1.8, -3.4, G + 0.12, LOBBY.z0 + 0.25, hallFloor, { cast: false });      // kirish maydonchasi
+  plate(textTex(['19-BINO · PODYEZD'], 1024, 200, '#2f3236', '#f5f1e8', 90, '700'), -5.2, G + 3.3, LOBBY.z0 - 0.02, 2.4, 0.47, Math.PI);
+  plate(textTex(['19'], 256, 256, '#a8603f', '#ffffff', 170, '800'), -1.5, G + 4.4, LOBBY.z0 - 0.02, 1.2, 1.2, Math.PI);
+
+  // Hovlida yurish uchun to'siqlar: bino konturi (podyezd eshigidan tashqari)
+  const gc = (x1, z1, x2, z2) => groundColliders.push({ x1, z1, x2, z2 });
+  gc(B.x0, B.z0, LOBBY.x0, B.z1);
+  gc(LOBBY.x1, B.z0, B.x1 + 0.15, B.z1);
+  gc(LOBBY.x0, LOBBY.z1, LOBBY.x1, B.z1);
+  gc(LOBBY.x0, B.z0, PDOOR.x0, B.z0 + 0.25);
+  gc(PDOOR.x1, B.z0, LOBBY.x1, B.z0 + 0.25);
+  COL = colliders;
+}
+
+// Tashqaridan ko'rish rejimida bizning xonadonni belgilash
+const outsideMarks = new THREE.Group(); outsideMarks.visible = false; scene.add(outsideMarks);
+{
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(X_BAL + 0.2 - X_BW1 + 0.4, H + 0.3, W + 0.2)),
+    new THREE.LineBasicMaterial({ color: 0xff6a2a }));
+  edges.position.set((X_BW1 - 0.4 + X_BAL + 0.2) / 2, H / 2, W / 2); outsideMarks.add(edges);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex(['154-xonadon', '16-qavat · bizning uy'], 512, 160, 'rgba(255,106,42,0.92)', '#ffffff', 52, '700'), depthTest: false }));
+  sp.scale.set(10, 3.1, 1); sp.position.set(X_BAL + 4, H + 4.5, W / 2); outsideMarks.add(sp);
+}
+
+// Osmon gradienti
+const skyUni = { top: { value: new THREE.Color(0x5d9fdc) }, bot: { value: new THREE.Color(0xdbe9f3) } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, uniforms: skyUni,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6+0.15,0.,1.); gl_FragColor = vec4(mix(bot, top, h),1.); }'
+}));
+scene.add(sky);
+
+// ============================================================
+//  YORUG'LIK
+// ============================================================
+const hemi = new THREE.HemisphereLight(0xdfeaf5, 0x8a8070, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
+sun.position.set(7 + 22, 14, 1.7 - 9);
+sun.target.position.set(9, 0, 1.7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(LOW_END ? 1024 : 2048, LOW_END ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+// ============================================================
+//  XONALAR (aniqlash, teleport, mini xarita)
+// ============================================================
+const ROOMS = [
+  { id: 'yard', name: 'Hovli (podyezd oldi)', info: '19-bino · podyezd eshigiga yuring', x1: -1e4, z1: -1e4, x2: 1e4, z2: 1e4, y: FLOOR_Y, spawn: [-5.2, B.z0 - 9, Math.PI], color: '#000000', hidden: true },
+  { id: 'lobby', name: 'Podyezd · 1-qavat', info: 'Lift oldida E tugmasini bosing', x1: LOBBY.x0, z1: LOBBY.z0, x2: LOBBY.x1, z2: LOBBY.z1, y: FLOOR_Y, spawn: [-5.2, LOBBY.z0 + 1.2, Math.PI], color: '#000000', hidden: true },
+  { id: 'corr', name: 'Koridor · 16-qavat', info: 'Lift holli · 154-xonadon eshigi', x1: -9.4, z1: -6.7, x2: 4.4, z2: -0.2, y: 0, spawn: [-8.3, -4.0, -Math.PI / 2], color: '#000000', hidden: true },
+  { id: 'bath', name: 'Hammom / sanuzel', info: '2,2 × 1,2 m · kafel 2 m gacha · vanna, unitaz, rakovina', x1: 0, z1: 0, x2: BATH_X, z2: BATH_Z, spawn: [2.0, 0.9, Math.PI / 2 - 0.35], color: '#5f8fa3' },
+  { id: 'hall', name: 'Dahliz (kirish)', info: 'Metall kirish eshigi · kulrang-bej oboy', x1: BATH_X + 0.1, z1: 0, x2: X_BED, z2: BATH_Z, spawn: [3.05, 0.6, -Math.PI / 2], color: '#8c8170' },
+  { id: 'bed', name: 'Yotoqxona', info: '≈ 4,15 × 2,1 m · oq oboy · derazasiz (devorda shaxta)', x1: 0, z1: BATH_Z + 0.1, x2: X_BED, z2: W, spawn: [3.6, 1.8, Math.PI * 0.62], color: '#9a7d5f' },
+  { id: 'liv', name: 'Mehmonxona', info: '≈ 4,3 × 3,4 m · oshxona bilan ochiq bo’lib turadi', x1: X_BED, z1: 0, x2: X_KIT0 + 0.075, z2: W, spawn: [4.8, 1.7, -Math.PI / 2], color: '#a88f6a' },
+  { id: 'kit', name: 'Oshxona', info: 'Gaz plita · kichik rakovina · gaz hisoblagich · balkonga chiqish', x1: X_KIT0 + 0.075, z1: 0, x2: X_BW0, z2: W, spawn: [9.3, 1.0, -Math.PI * 0.62], color: '#b39a73' },
+  { id: 'bal', name: 'Balkon', info: '≈ 1,4 × 3,4 m · ochiq balkon, metall panjara', x1: X_BW1 - 0.3, z1: 0, x2: X_BAL, z2: W, spawn: [13.8, 0.5, -Math.PI * 0.85], color: '#7d9a8c' },
+];
+const roomAt = (x, z, y = 0) => ROOMS.filter(r => r.id !== 'yard').concat(ROOMS.filter(r => r.id === 'yard'))
+  .find(r => Math.abs((r.y || 0) - y) < 1.5 && x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2);
+
+// ============================================================
+//  O'YINCHI VA BOSHQARUV
+// ============================================================
+// Sayohat hovlidan, podyezd eshigi oldidan boshlanadi
+const player = { x: -5.2, z: B.z0 - 9, y: FLOOR_Y, yaw: Math.PI, pitch: 0.02, r: 0.22 };
+const keys = {};
+let mode = 'walk';      // walk | overview | outside
+let started = false;
+
+function resolveCollisions() {
+  for (let it = 0; it < 4; it++) {
+    for (const c of (player.y > -1 ? colliders : groundColliders)) {
+      const cx = Math.max(c.x1, Math.min(player.x, c.x2));
+      const cz = Math.max(c.z1, Math.min(player.z, c.z2));
+      let dx = player.x - cx, dz = player.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= player.r * player.r) continue;
+      if (d2 > 1e-10) {
+        const d = Math.sqrt(d2), push = player.r - d;
+        player.x += dx / d * push; player.z += dz / d * push;
+      } else {   // markaz ichkarida — eng yaqin tomonga chiqarish
+        const opts = [[c.x1 - player.r - player.x, 0], [c.x2 + player.r - player.x, 0], [0, c.z1 - player.r - player.z], [0, c.z2 + player.r - player.z]];
+        opts.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+        player.x += opts[0][0]; player.z += opts[0][1];
+      }
+    }
+  }
+}
+
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyO') toggleOverview();
+  if (e.code === 'KeyN') toggleNight();
+  if (e.code === 'KeyL') toggleLights();
+  if (e.code === 'KeyK') toggleFloor();
+  if (e.code === 'KeyB') toggleOutside();
+  if (e.code === 'KeyE') doAction();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+const startEl = document.getElementById('start');
+const isTouch = matchMedia('(pointer: coarse)').matches;
+if (isTouch) document.body.classList.add('touch');
+
+startEl.addEventListener('click', () => {
+  started = true; startEl.style.display = 'none';
+  if (!isTouch) canvas.requestPointerLock();
+});
+canvas.addEventListener('click', () => {
+  if (mode === 'walk' && !isTouch && document.pointerLockElement !== canvas) canvas.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement !== canvas && mode === 'walk' && !isTouch) {
+    document.getElementById('help').textContent = 'Davom etish uchun ekranni bosing';
+  } else {
+    document.getElementById('help').textContent = 'WASD — yurish · Sichqoncha — qarash · O — yuqoridan · Esc — chiqish';
+  }
+});
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== canvas || mode !== 'walk') return;
+  player.yaw -= e.movementX * 0.0022;
+  player.pitch -= e.movementY * 0.0022;
+  player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+});
+
+// --- Sensorli boshqaruv ---
+const joy = document.getElementById('joy'), knob = joy.querySelector('.knob');
+const joyVec = { x: 0, y: 0 };
+let joyId = null, lookId = null, lastLook = null;
+joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); moveJoy(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e); });
+const endJoy = e => { if (e.pointerId === joyId) { joyId = null; joyVec.x = joyVec.y = 0; knob.style.transform = ''; } };
+joy.addEventListener('pointerup', endJoy); joy.addEventListener('pointercancel', endJoy);
+function moveJoy(e) {
+  const r = joy.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const m = Math.hypot(dx, dy), max = r.width / 2;
+  if (m > max) { dx *= max / m; dy *= max / m; }
+  joyVec.x = dx / max; joyVec.y = dy / max;
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (!isTouch || mode !== 'walk' || e.pointerType === 'mouse') return;
+  lookId = e.pointerId; lastLook = [e.clientX, e.clientY];
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== lookId || mode !== 'walk') return;
+  player.yaw -= (e.clientX - lastLook[0]) * 0.005;
+  player.pitch -= (e.clientY - lastLook[1]) * 0.005;
+  player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
+  lastLook = [e.clientX, e.clientY];
+});
+const endLook = e => { if (e.pointerId === lookId) lookId = null; };
+canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+
+// --- Yuqoridan ko'rish (OrbitControls) ---
+const orbit = new OrbitControls(camera, canvas);
+orbit.enabled = false;
+orbit.target.set(7.3, 0, 1.7);
+orbit.maxPolarAngle = Math.PI * 0.48;
+orbit.minDistance = 3; orbit.maxDistance = 120;
+const marker = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 16), new THREE.MeshBasicMaterial({ color: 0xff5533 }));
+marker.rotation.x = Math.PI / 2; marker.visible = false;
+const markerGroup = new THREE.Group(); markerGroup.add(marker); scene.add(markerGroup);
+
+function setMode(m) {
+  if (!started) return;
+  mode = mode === m ? 'walk' : m;
+  const ov = mode !== 'walk';
+  document.getElementById('btnOverview').classList.toggle('on', mode === 'overview');
+  document.getElementById('btnOutside').classList.toggle('on', mode === 'outside');
+  ceilingObjs.forEach(o => o.visible = mode !== 'overview');
+  outsideMarks.visible = mode === 'outside';
+  marker.visible = mode === 'overview';
+  document.getElementById('crosshair').style.display = ov ? 'none' : '';
+  joy.style.visibility = ov ? 'hidden' : '';
+  if (ov) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (mode === 'overview') {
+      orbit.maxDistance = 120; orbit.maxPolarAngle = Math.PI * 0.48;
+      camera.position.set(7.3, 10.5, 6.5); orbit.target.set(7.3, 0, 1.7);
+    } else {
+      orbit.maxDistance = 450; orbit.maxPolarAngle = Math.PI * 0.49;
+      orbit.target.set(-5, -18, 1.7); camera.position.set(110, 25, 95);
+    }
+    orbit.enabled = true; orbit.update();
+  } else {
+    orbit.enabled = false;
+    if (!isTouch) canvas.requestPointerLock();
+  }
+}
+function toggleOverview() { setMode('overview'); }
+function toggleOutside() { setMode('outside'); }
+
+// --- Lift: E tugmasi bilan qavatlar orasida ---
+const promptEl = document.getElementById('prompt'), fadeEl = document.getElementById('fade');
+let nearLift = null, lifting = false;
+function checkLift() {
+  nearLift = null;
+  if (mode === 'walk' && !lifting) {
+    const ground = player.y < -1, fx = ground ? LOBBY.x0 : -9.0;
+    for (const zc of LIFTS) if (Math.hypot(player.x - (fx + 0.7), player.z - zc) < 1.1) nearLift = { zc, ground };
+  }
+  promptEl.style.display = nearLift ? 'block' : 'none';
+  if (nearLift) promptEl.textContent = (isTouch ? 'Bosing' : 'E') + ' — Lift: ' + (nearLift.ground ? '16-qavatga chiqish' : '1-qavatga tushish');
+}
+function doAction() {
+  if (!nearLift || lifting) return;
+  const { zc, ground } = nearLift; lifting = true;
+  fadeEl.style.opacity = 1;
+  setTimeout(() => {
+    player.y = ground ? 0 : FLOOR_Y;
+    player.x = (ground ? -9.0 : LOBBY.x0) + 0.8; player.z = zc; player.yaw = -Math.PI / 2; player.pitch = 0;
+    resolveCollisions();
+    updateLevelLights();
+    showToast(ground ? '16-qavat' : '1-qavat');
+    setTimeout(() => { fadeEl.style.opacity = 0; lifting = false; }, 700);
+  }, 450);
+}
+promptEl.addEventListener('click', e => { e.stopPropagation(); doAction(); });
+
+// --- Uyga yo'l ko'rsatkichi (xonadondan tashqarida) ---
+const guideEl = document.getElementById('guide');
+const DOTS = 45;
+const dotMat = new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.9, depthWrite: false });
+const dotG = new THREE.CircleGeometry(0.09, 16); dotG.rotateX(-Math.PI / 2);
+const dots = new THREE.InstancedMesh(dotG, dotMat, DOTS); dots.count = 0; dots.frustumCulled = false; scene.add(dots);
+const ringG = new THREE.RingGeometry(0.38, 0.52, 40); ringG.rotateX(-Math.PI / 2);
+const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 9, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+scene.add(ring, pillar);
+dots.userData.noMerge = ring.userData.noMerge = pillar.userData.noMerge = true;
+const dm = new THREE.Matrix4();
+function guideTarget() {
+  const ground = player.y < -1;
+  if (ground) {
+    const inLobby = player.x > LOBBY.x0 && player.x < LOBBY.x1 && player.z > LOBBY.z0 && player.z < LOBBY.z1;
+    if (!inLobby) return { x: -5.2, z: LOBBY.z0 + 0.6, text: 'Podyezd eshigiga boring', pillar: true };
+    return { x: LOBBY.x0 + 0.8, z: LIFTS[0], text: 'Liftga boring va ' + (isTouch ? 'tugmani bosing' : 'E ni bosing') + ' (16-qavat)' };
+  }
+  if (player.z < -0.2) {   // 16-qavat koridori
+    if (player.x < -0.6 && player.z < -1.8) return { x: -1.5, z: -1.0, text: 'Koridorga chiqing → 154-xonadon' };
+    return { x: (ENTR0 + ENTR1) / 2, z: 0.35, text: '154-xonadon eshigi — ichkariga kiring' };
+  }
+  return null;           // uyda
+}
+function updateGuide(t) {
+  const tg = mode === 'walk' ? guideTarget() : null;
+  const show = !!tg;
+  ring.visible = pillar.visible = show; dots.count = 0;
+  guideEl.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  const fy = player.y + (player.y < -1 ? 0.15 : 0.03);
+  const dx = tg.x - player.x, dz = tg.z - player.z, dist = Math.hypot(dx, dz);
+  ring.position.set(tg.x, fy, tg.z); ring.scale.setScalar(1 + 0.15 * Math.sin(t * 4));
+  pillar.visible = !!tg.pillar; pillar.position.set(tg.x, fy + 4.5, tg.z);
+  const step = 0.7, off = (t * 1.2) % step;
+  let n = 0;
+  for (let d = 0.8 + off; d < dist - 0.4 && n < DOTS; d += step, n++) {
+    dm.makeTranslation(player.x + dx / dist * d, fy, player.z + dz / dist * d); dots.setMatrixAt(n, dm);
+  }
+  dots.count = n; dots.instanceMatrix.needsUpdate = true;
+  // ekrandagi strelka: nishon yo'nalishi ko'rish yo'nalishiga nisbatan
+  const ang = Math.atan2(-dx, -dz) - player.yaw;
+  guideEl.querySelector('.arrow').style.transform = 'rotate(' + (-ang) + 'rad)';
+  guideEl.querySelector('.txt').textContent = tg.text + ' · ' + dist.toFixed(0) + ' m';
+}
+let toastT = 0;
+function showToast(t) { const el = document.getElementById('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 1600); }
+
+// --- Kun / tun, chiroqlar ---
+let night = false, lightsOn = true;
+function applyLighting() {
+  sun.intensity = night ? 0 : 3.2;
+  hemi.intensity = night ? 0.06 : 1.0;
+  scene.environmentIntensity = night ? 0.04 : 0.35;
+  skyUni.top.value.set(night ? 0x060b1a : 0x5d9fdc);
+  skyUni.bot.value.set(night ? 0x1a2238 : 0xdbe9f3);
+  scene.fog.color.set(night ? 0x1a2238 : 0xdbe9f3);
+  for (const l of lamps) {
+    l.light.intensity = lightsOn ? (night ? 12 : 5) : 0;
+    l.bulb.material.emissiveIntensity = lightsOn ? 2.5 : 0;
+  }
+  document.getElementById('btnNight').classList.toggle('on', night);
+  document.getElementById('btnNight').textContent = night ? '☀️ Kun (N)' : '🌙 Tun (N)';
+  document.getElementById('btnLights').classList.toggle('on', lightsOn);
+}
+function toggleNight() { night = !night; applyLighting(); }
+function toggleLights() { lightsOn = !lightsOn; applyLighting(); }
+let carpet = false;
+function toggleFloor() {
+  carpet = !carpet;
+  floorMain.material = carpet ? M.carpet : M.screed;
+  const b = document.getElementById("btnFloor");
+  b.classList.toggle("on", carpet);
+  b.textContent = carpet ? "🟫 Pol: videodagidek (K)" : "🟫 Pol: karpet qilish (K)";
+}
+
+// --- Panel tugmalari ---
+const rb = document.getElementById('roomButtons');
+for (const r of ROOMS.filter(r => r.id !== 'lobby')) {
+  const b = document.createElement('button');
+  b.textContent = r.name; b.style.width = '100%'; b.style.marginBottom = '4px';
+  b.onclick = e => { e.stopPropagation(); teleport(r.spawn[0], r.spawn[1], r.spawn[2], r.y || 0); };
+  rb.appendChild(b);
+}
+function teleport(x, z, yaw, y = 0) {
+  player.x = x; player.z = z; player.y = y;
+  updateLevelLights(); if (yaw !== undefined) { player.yaw = yaw; player.pitch = -0.05; }
+  resolveCollisions();
+  if (mode !== 'walk') setMode(mode);
+  else if (!isTouch && started) canvas.requestPointerLock();
+}
+document.getElementById('btnOverview').onclick = () => toggleOverview();
+document.getElementById('btnOutside').onclick = () => toggleOutside();
+document.getElementById('btnNight').onclick = () => toggleNight();
+document.getElementById('btnLights').onclick = () => toggleLights();
+document.getElementById('btnFloor').onclick = () => toggleFloor();
+document.getElementById('btnInfo').onclick = () => {
+  const el = document.getElementById('info');
+  el.classList.toggle('show');
+  document.getElementById('btnInfo').classList.toggle('on', el.classList.contains('show'));
+};
+
+// ============================================================
+//  MINI XARITA
+// ============================================================
+const map = document.getElementById('map'), mg = map.getContext('2d');
+const MAP = { x0: -0.3, z0: -0.3, s: 330 / (X_BAL + 0.6) };
+const mx = x => (x - MAP.x0) * MAP.s, mz = z => (z - MAP.z0) * MAP.s;
+map.height = Math.ceil((W + 0.6) * MAP.s);
+function drawMap() {
+  mg.clearRect(0, 0, map.width, map.height);
+  for (const r of ROOMS) {
+    if (r.hidden) continue;
+    mg.fillStyle = r.color + '55';
+    mg.fillRect(mx(r.x1), mz(r.z1), (r.x2 - r.x1) * MAP.s, (r.z2 - r.z1) * MAP.s);
+  }
+  mg.fillStyle = '#e8e2d6';
+  for (const c of colliders) mg.fillRect(mx(c.x1), mz(c.z1), Math.max(1, (c.x2 - c.x1) * MAP.s), Math.max(1, (c.z2 - c.z1) * MAP.s));
+  mg.fillStyle = '#fff'; mg.font = '9px Segoe UI';
+  mg.fillText('Hammom', mx(0.3), mz(0.75)); mg.fillText('Yotoqxona', mx(1.3), mz(2.5));
+  mg.fillText('Mehmonxona', mx(5.6), mz(1.8)); mg.fillText('Oshxona', mx(10), mz(1.8)); mg.fillText('Balkon', mx(13.3), mz(1.15));
+  if (player.y < -1 || player.z < -0.2) return;   // xonadondan tashqarida
+  // o'yinchi
+  const px = mx(player.x), pz = mz(player.z);
+  mg.save(); mg.translate(px, pz); mg.rotate(-player.yaw);
+  mg.fillStyle = 'rgba(255,90,50,.25)';
+  mg.beginPath(); mg.moveTo(0, 0); mg.arc(0, 0, 26, -Math.PI / 2 - 0.6, -Math.PI / 2 + 0.6); mg.closePath(); mg.fill();
+  mg.fillStyle = '#ff5a32';
+  mg.beginPath(); mg.arc(0, 0, 4, 0, Math.PI * 2); mg.fill();
+  mg.restore();
+}
+map.addEventListener('click', e => {
+  if (!started) return;
+  const r = map.getBoundingClientRect();
+  const x = (e.clientX - r.left) / MAP.s + MAP.x0, z = (e.clientY - r.top) / MAP.s + MAP.z0;
+  if (x < 0 || x > X_BAL || z < 0 || z > W) return;
+  teleport(x, z);
+});
+
+// ============================================================
+//  ASOSIY SIKL
+// ============================================================
+const clock = new THREE.Clock();
+let lastRoom = null;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (mode === 'walk') {
+    let f = 0, s = 0;
+    if (keys.KeyW || keys.ArrowUp) f += 1;
+    if (keys.KeyS || keys.ArrowDown) f -= 1;
+    if (keys.KeyD || keys.ArrowRight) s += 1;
+    if (keys.KeyA || keys.ArrowLeft) s -= 1;
+    f -= joyVec.y; s += joyVec.x;
+    const len = Math.hypot(f, s);
+    if (len > 1) { f /= len; s /= len; }
+    const speed = (keys.ShiftLeft || keys.ShiftRight) ? 3.0 : 1.5;
+    const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+    // kichik qadamlar bilan — devordan o'tib ketmaslik uchun
+    const steps = 3;
+    for (let i = 0; i < steps; i++) {
+      player.x += (-sin * f + cos * s) * speed * dt / steps;
+      player.z += (-cos * f - sin * s) * speed * dt / steps;
+      resolveCollisions();
+    }
+    const bob = len > 0.1 ? Math.sin(performance.now() * 0.009) * 0.015 * len : 0;
+    camera.position.set(player.x, player.y + EYE + bob, player.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+  } else {
+    orbit.update();
+    markerGroup.position.set(player.x, player.y + 1.0, player.z);
+    markerGroup.rotation.y = player.yaw;
+  }
+  updateDoors(dt);
+  checkLift();
+  updateGuide(performance.now() / 1000);
+  const room = roomAt(player.x, player.z, player.y);
+  if (room && room !== lastRoom) {
+    lastRoom = room;
+    document.getElementById('roomName').textContent = room.name;
+    document.getElementById('roomInfo').textContent = room.info;
+  }
+  drawMap();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ============================================================
+//  OPTIMIZATSIYA
+// ============================================================
+// 1) Qimirlamaydigan, bir xil materialli obyektlarni bitta geometriyaga birlashtirish
+//    (chizish buyruqlari ~10 baravar kamayadi). Eshiklar (guruhlar), almashadigan
+//    materiallar va yo'l ko'rsatkichi birlashtirilmaydi.
+function mergeStatic() {
+  const groups = new Map();
+  const ceilSet = new Set(ceilingObjs);
+  // Har bir mesh "bo'laklar"ga ajratiladi: oddiy mesh — 1 bo'lak, ko'p materialli
+  // (masalan, binolar: fasad + tom) — har bir material guruhi alohida bo'lak.
+  const add = (key, part) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(part); };
+  for (const m of [...scene.children]) {
+    if (!m.isMesh || m.isInstancedMesh || m.isSprite || m.userData.noMerge || m === sky) continue;
+    const tail = '|' + m.castShadow + '|' + m.receiveShadow + '|' + ceilSet.has(m);
+    if (Array.isArray(m.material)) {
+      if (!m.geometry.groups.length) continue;
+      for (const gr of m.geometry.groups) add(m.material[gr.materialIndex].uuid + tail, { m, mat: m.material[gr.materialIndex], gr });
+    } else add(m.material.uuid + tail, { m, mat: m.material, gr: null });
+  }
+  const meshes = new Set(), keep = new Set();
+  groups.forEach(list => list.forEach(pt => meshes.add(pt.m)));
+  // bitta oddiy meshdan iborat guruh — birlashtirishga arzimaydi, o'z holicha qoladi
+  groups.forEach(list => { if (list.length < 2 && !list[0].gr) keep.add(list[0].m); });
+  let before = meshes.size, after = keep.size;
+  for (const list of groups.values()) {
+    if (list.length < 2 && !list[0].gr) continue;
+    const geos = list.map(({ m, gr }) => {
+      m.updateMatrix();
+      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      if (gr) {   // faqat shu material guruhining uchburchaklari
+        const sub = new THREE.BufferGeometry();
+        for (const k of ['position', 'normal', 'uv']) {
+          const at = g.attributes[k]; if (!at) continue;
+          sub.setAttribute(k, new THREE.BufferAttribute(at.array.slice(gr.start * at.itemSize, (gr.start + gr.count) * at.itemSize), at.itemSize));
+        }
+        g.dispose(); g = sub;
+      }
+      g.applyMatrix4(m.matrix);
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      g.clearGroups();
+      return g;
+    });
+    const merged = mergeGeometries(geos, false);
+    geos.forEach(g => g.dispose());
+    if (!merged) { console.warn('birlashmadi', list[0].mat); list.forEach(pt => keep.add(pt.m)); continue; }
+    const mm = new THREE.Mesh(merged, list[0].mat);
+    mm.castShadow = list[0].m.castShadow; mm.receiveShadow = list[0].m.receiveShadow;
+    scene.add(mm); after++;
+    if (ceilSet.has(list[0].m)) ceilSet.add(mm);
+  }
+  for (const m of meshes) {
+    if (keep.has(m)) continue;
+    scene.remove(m); m.geometry.dispose(); ceilSet.delete(m);
+  }
+  ceilingObjs.length = 0; ceilingObjs.push(...ceilSet);
+  console.log('Birlashtirildi:', before, '→', after, 'obyekt');
+}
+mergeStatic();
+
+// 2) Faqat o'yinchi turgan qavatdagi chiroqlar yoqiladi (yorug'lik hisobi kamayadi).
+//    Almashish lift paytida (ekran qorong'i) bo'ladi — sezilmaydi.
+function updateLevelLights() {
+  const ground = player.y < -1;
+  for (const l of lamps) { l.light.visible = !ground; }
+  for (const l of hallLights) l.visible = l.userData.ground === ground;
+}
+updateLevelLights();
+
+applyLighting();
+resolveCollisions();
+frame();
+
+// Sinov uchun: index.html#x=..&z=..&yaw=..&o=1
+if (location.hash.length > 1) {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.has('x')) { player.y = p.get('lv') === 'g' ? FLOOR_Y : 0; updateLevelLights(); player.x = +p.get('x'); player.z = +p.get('z'); player.yaw = +(p.get('yaw') || 0); player.pitch = +(p.get('pitch') || 0); }
+  if (p.has('n')) toggleNight();
+  if (p.get('o') === '1') { started = true; startEl.style.display = 'none'; toggleOverview(); }
+  else if (p.get('o') === '2') { started = true; startEl.style.display = 'none'; toggleOutside(); }
+  else if (p.has('x')) { started = true; startEl.style.display = 'none'; }
+}
+</script>
+</body>
+</html>
